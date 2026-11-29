@@ -975,6 +975,14 @@ return (
             statusClass = "selected";
           }
         }
+        console.log("OPTION DATA:", {
+          key: optionKey,
+          option: opt,
+          type: opt?.type,
+          src: opt?.src,
+          content: opt?.content,
+          text: opt?.text
+        });
 
         return (
           <button
@@ -989,16 +997,40 @@ return (
               </span>
 
               <span>
-                {opt?.type === "image" && opt?.src ? (
-                  <img
-                    src={opt.src}
-                    alt={`Option ${optionKey}`}
-                    className="option-image"
-                  />
-                ) : (
-                  (opt?.content || opt?.text || "")
+                {(() => {
+                  const content = (opt?.content || opt?.text || "")
                     .replace(/^[A-E]\)\s*/, "")
-                )}
+                    .trim();
+
+                  const imageUrl = content.match(
+                    /^https?:\/\/\S+\.(?:png|jpe?g|gif|webp)(?:\?\S*)?$/i
+                  );
+
+                  // Existing image format
+                  if (opt?.type === "image" && opt?.src) {
+                    return (
+                      <img
+                        src={opt.src}
+                        alt={`Option ${optionKey}`}
+                        className="option-image"
+                      />
+                    );
+                  }
+
+                  // Image URL stored directly in content or text
+                  if (imageUrl) {
+                    return (
+                      <img
+                        src={imageUrl[0]}
+                        alt={`Option ${optionKey}`}
+                        className="option-image"
+                      />
+                    );
+                  }
+
+                  // Normal text option
+                  return content;
+                })()}
               </span>
             </>
           </button>
