@@ -1778,10 +1778,13 @@ return (
     className="image-mcq-grid"
     style={{
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fit, max-content)",
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
       justifyContent: "center",
       gap: "24px",
-      marginTop: "20px"
+      marginTop: "20px",
+      width: "100%",
+      maxWidth: "100%",
+      boxSizing: "border-box"
     }}
   >
     {Object.entries(currentQ.options || {}).map(([key, imgUrl]) => {
@@ -1837,11 +1840,13 @@ return (
             !isReview && isSelected ? "selected" : ""
           }`}
           style={{
-            width: "fit-content",
+            width: "100%",
+            minWidth: 0,
+            maxWidth: "100%",
             padding: "16px",
             borderRadius: "14px",
             boxSizing: "border-box",
-            overflow: "visible",
+            overflow: "hidden",
 
             border: isReview
               ? isCorrectOption
@@ -1895,14 +1900,15 @@ return (
             }}
           >
             <img
-                src={imgUrl}
-                alt={`Option ${key}`}
-                style={{
-                    display: "block",
-                    maxWidth: "320px",
-                    height: "auto",
-                    objectFit: "contain"
-                }}
+              src={imgUrl}
+              alt={`Option ${key}`}
+              style={{
+                display: "block",
+                width: "100%",
+                maxWidth: "320px",
+                height: "auto",
+                objectFit: "contain"
+              }}
             />
           </div>
 

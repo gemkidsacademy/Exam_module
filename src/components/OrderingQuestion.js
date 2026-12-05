@@ -243,16 +243,16 @@ React.useEffect(() => {
 
             <div
                 style={{
-                    background: "#EEF3F8",
-                    border: "1px solid #D9E2EC",
-                    padding: 20,
+                    background: "#EAF2FC",
+                    border: "2px solid #B8D2EF",
+                    borderRadius: "12px",
+                    padding: "20px 10px",
                     display: "flex",
                     justifyContent: "center",
                     alignItems: "center",
                     gap: 18,
-                    flexWrap: "nowrap",
+                    flexWrap: "wrap",
                     overflow: "visible",
-                    padding: "20px 10px",
                     minHeight: 150,
                 }}
             >
@@ -305,8 +305,9 @@ React.useEffect(() => {
                             key={index}
                             style={{
                                 minHeight: 220,
-                                border: "2px solid #E4E7EB",
-                                background: "#F9FAFB",
+                                border: "2px dashed #A9BBD0",
+                                borderRadius: "10px",
+                                background: "#F4F7FB",
                                 display: "flex",
                                 flexDirection: "column",
                             }}
@@ -367,6 +368,7 @@ React.useEffect(() => {
                                             <DraggableCard
                                                 item={assignedItem}
                                                 review={review}
+                                                placed={true}
                                             />
                                         ) : null;
 

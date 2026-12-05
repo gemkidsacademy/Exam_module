@@ -45,6 +45,7 @@ function DropZone({
 function DraggableCard({
     item,
     review = false,
+    placed = false,
 }) {
   const {
     attributes,
@@ -59,18 +60,38 @@ function DraggableCard({
     width: "240px",
     padding: "16px",
     marginBottom: "15px",
-    border: "none",
-    borderRadius: "2px",
-    background: "#c7d7e8",
-    color: "#ffffff",
+
+    border: placed
+      ? "2px solid #39945A"
+      : "2px solid #6696C5",
+
+    borderRadius: "8px",
+
+    background: review
+      ? "#E8EEF5"
+      : placed
+      ? "#DDF3E4"
+      : "#DCEBFA",
+
+    color: placed && !review
+      ? "#185C35"
+      : "#173B60",
+
     textAlign: "center",
     fontWeight: 600,
+
     cursor: review ? "default" : "grab",
     userSelect: "none",
-    boxShadow: "0 2px 5px rgba(0,0,0,0.15)",
+
+    boxShadow: placed
+      ? "0 2px 6px rgba(57,148,90,0.18)"
+      : "0 2px 5px rgba(0,0,0,0.12)",
+
     transform: transform
       ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
       : undefined,
+
+    transition: "background 0.2s ease, border 0.2s ease",
   };
 
   const dragProps = review
@@ -80,7 +101,7 @@ function DraggableCard({
         ...attributes,
     };
 
-return (
+  return (
     <div
         ref={setNodeRef}
         style={style}
@@ -88,7 +109,7 @@ return (
     >
         {item.text}
     </div>
-);
+  );
 }
 
 export default function MatchingQuestion({
@@ -604,9 +625,10 @@ return (
           return assignedItem ? (
 
               <DraggableCard
-                  item={assignedItem}
-                  review={review}
-              />
+                    item={assignedItem}
+                    review={review}
+                    placed={true}
+                />
 
           ) : null;
 
@@ -656,6 +678,7 @@ return (
                 <DraggableCard
                     item={assignedItem}
                     review={review}
+                    placed={true}
                 />
 
             ) : null;
@@ -678,9 +701,10 @@ return (
               return assignedItem ? (
 
                   <DraggableCard
-                      item={assignedItem}
-                      review={review}
-                  />
+                        item={assignedItem}
+                        review={review}
+                        placed={true}
+                    />
 
               ) : null;
 
