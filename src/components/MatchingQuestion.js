@@ -644,7 +644,10 @@ return (
 
     :
 
-    [1,2,3].map(pair => (
+    Array.from(
+        { length: Math.ceil(draggableItems.length / 2) },
+        (_, index) => index + 1
+    ).map(pair => (
 
     <div
       key={pair}
