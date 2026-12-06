@@ -62,20 +62,19 @@ function DraggableCard({
     marginBottom: "15px",
 
     border: placed
-      ? "2px solid #39945A"
-      : "2px solid #6696C5",
+        ? "2px solid #9CA3AF"
+        : "2px solid #6696C5",
 
     borderRadius: "8px",
 
     background: review
-      ? "#E8EEF5"
-      : placed
-      ? "#DDF3E4"
-      : "#DCEBFA",
+        ? "#E8EEF5"
+        : placed
+        ? "#E5E7EB"
+        : "#DCEBFA",
 
-    color: placed && !review
-      ? "#185C35"
-      : "#173B60",
+    color: "#173B60",
+      
 
     textAlign: "center",
     fontWeight: 600,
@@ -84,8 +83,8 @@ function DraggableCard({
     userSelect: "none",
 
     boxShadow: placed
-      ? "0 2px 6px rgba(57,148,90,0.18)"
-      : "0 2px 5px rgba(0,0,0,0.12)",
+        ? "0 2px 6px rgba(0,0,0,0.10)"
+        : "0 2px 5px rgba(0,0,0,0.12)",
 
     transform: transform
       ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
@@ -498,13 +497,37 @@ return (
             flexWrap: "wrap"
           }}
         >
-          {availableItems.map(item => (
-            <DraggableCard
-                key={item.id}
-                item={item}
-                review={review}
-            />
-          ))}
+          {draggableItems.map(item => {
+
+            // Check whether this card has already been placed
+            const isPlaced = usedIds.includes(item.id);
+
+            // Keep the original position occupied
+            // so other cards do not shift between rows
+            if (isPlaced) {
+                return (
+                    <div
+                        key={item.id}
+                        style={{
+                            width: "240px",
+                            padding: "16px",
+                            marginBottom: "15px",
+                            border: "2px solid transparent",
+                            borderRadius: "8px",
+                            visibility: "hidden",
+                        }}
+                    />
+                );
+            }
+
+            return (
+                <DraggableCard
+                    key={item.id}
+                    item={item}
+                    review={review}
+                />
+            );
+        })}
         </div>
 
       ) : (
@@ -514,21 +537,44 @@ return (
             <h3>Available Cards</h3>
 
             <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: "15px",
-                marginBottom: "30px"
-              }}
+                style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 276px)",
+                    justifyContent: "center",
+                    alignItems: "start",
+                    gap: "15px",
+                    marginBottom: "30px"
+                }}
             >
-              {availableItems.map(item => (
-                <DraggableCard
-                    key={item.id}
-                    item={item}
-                    review={review}
-                />
-              ))}
+                {draggableItems.map(item => {
+
+                    const isPlaced = usedIds.includes(item.id);
+
+                    // Preserve the original card position
+                    if (isPlaced) {
+                        return (
+                            <div
+                                key={item.id}
+                                style={{
+                                    width: "240px",
+                                    padding: "16px",
+                                    marginBottom: "15px",
+                                    border: "2px solid transparent",
+                                    borderRadius: "8px",
+                                    visibility: "hidden",
+                                }}
+                            />
+                        );
+                    }
+
+                    return (
+                        <DraggableCard
+                            key={item.id}
+                            item={item}
+                            review={review}
+                        />
+                    );
+                })}
             </div>
           </div>
 
