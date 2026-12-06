@@ -132,6 +132,7 @@ export default function OrderingQuestion({
     onAnswer,
     review = false,
     correctAnswer = [],
+    questionText = "",
 }) {
     let normalizedCorrectAnswer = correctAnswer;
 
@@ -144,6 +145,45 @@ export default function OrderingQuestion({
             normalizedCorrectAnswer = [];
         }
     }
+    function getOrderingLabels(text) {
+
+        const instruction = (text || "").toLowerCase();
+
+        if (/smallest\s+to\s+largest/.test(instruction)) {
+            return {
+                start: "Smallest",
+                end: "Largest",
+            };
+        }
+
+        if (/first\s+to\s+last/.test(instruction)) {
+            return {
+                start: "First",
+                end: "Last",
+            };
+        }
+
+        if (/top\s+to\s+bottom/.test(instruction)) {
+            return {
+                start: "Top",
+                end: "Bottom",
+            };
+        }
+
+        if (/left\s+to\s+right/.test(instruction)) {
+            return {
+                start: "Left",
+                end: "Right",
+            };
+        }
+
+        return {
+            start: "First",
+            end: "Last",
+        };
+    }
+
+    const orderingLabels = getOrderingLabels(questionText);
     console.log("answer:", answer);
     console.log("correctAnswer:", correctAnswer);
     console.log("correctAnswer type:", typeof correctAnswer);
@@ -277,12 +317,18 @@ React.useEffect(() => {
             <div
                 style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(4,1fr)",
+                    gridTemplateColumns: `repeat(
+                        ${Math.max(1, Math.min(block.items.length, 4))},
+                        minmax(0, 1fr)
+                    )`,
                     gap: 8,
                 }}
             >
 
-                {[0, 1, 2, 3].map((index) => {
+                {Array.from(
+                    { length: block.items.length },
+                    (_, index) => index
+                ).map((index) => {
 
                     const studentId = assignments[`slot-${index + 1}`];
                     const expectedId = normalizedCorrectAnswer[index];
@@ -326,8 +372,9 @@ React.useEffect(() => {
                                 }}
                             >
 
-                                {index === 0 && "Smallest"}
-                                {index === 3 && "Largest"}
+                                {index === 0 && orderingLabels.start}
+
+                                {index === block.items.length - 1 && orderingLabels.end}
 
                             </div>
 

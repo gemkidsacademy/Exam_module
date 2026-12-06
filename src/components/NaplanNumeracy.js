@@ -1512,6 +1512,7 @@ return (
                           onAnswer={handleAnswer}
                           review={isReview}
                           correctAnswer={currentQ.correct_answer}
+                          questionText={currentQ.question_text}
                       />
                   );
               }
