@@ -146,7 +146,6 @@ export default function OrderingQuestion({
         }
     }
     function getOrderingLabels(text) {
-
         const instruction = (text || "").toLowerCase();
 
         if (/smallest\s+to\s+largest/.test(instruction)) {
@@ -177,6 +176,7 @@ export default function OrderingQuestion({
             };
         }
 
+        // Default labels when no recognised direction is found
         return {
             start: "First",
             end: "Last",
