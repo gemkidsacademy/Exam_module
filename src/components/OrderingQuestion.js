@@ -134,6 +134,12 @@ export default function OrderingQuestion({
     correctAnswer = [],
     questionText = "",
 }) {
+    console.log("========== ORDERING QUESTION DEBUG ==========");
+    console.log("Full block received:", block);
+    console.log("Order direction:", block?.order_direction);
+    console.log("Question text:", questionText);
+    console.log("Block items:", block?.items);
+    console.log("==============================================");
     let normalizedCorrectAnswer = correctAnswer;
 
     if (typeof correctAnswer === "string") {
@@ -145,45 +151,30 @@ export default function OrderingQuestion({
             normalizedCorrectAnswer = [];
         }
     }
-    function getOrderingLabels(text) {
-        const instruction = (text || "").toLowerCase();
-
-        if (/smallest\s+to\s+largest/.test(instruction)) {
-            return {
-                start: "Smallest",
-                end: "Largest",
-            };
-        }
-
-        if (/first\s+to\s+last/.test(instruction)) {
+    function getOrderingLabels(orderDirection) {
+        if (!orderDirection) {
             return {
                 start: "First",
                 end: "Last",
             };
         }
 
-        if (/top\s+to\s+bottom/.test(instruction)) {
+        const parts = orderDirection.split(/_TO_/i);
+
+        if (parts.length !== 2) {
             return {
-                start: "Top",
-                end: "Bottom",
+                start: "First",
+                end: "Last",
             };
         }
 
-        if (/left\s+to\s+right/.test(instruction)) {
-            return {
-                start: "Left",
-                end: "Right",
-            };
-        }
-
-        // Default labels when no recognised direction is found
         return {
-            start: "First",
-            end: "Last",
+            start: parts[0].trim().replace(/_/g, " "),
+            end: parts[1].trim().replace(/_/g, " "),
         };
     }
 
-    const orderingLabels = getOrderingLabels(questionText);
+    const orderingLabels = getOrderingLabels(block.order_direction);
     console.log("answer:", answer);
     console.log("correctAnswer:", correctAnswer);
     console.log("correctAnswer type:", typeof correctAnswer);

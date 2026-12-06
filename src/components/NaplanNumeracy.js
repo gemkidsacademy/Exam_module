@@ -1504,6 +1504,11 @@ return (
                   );
               }
               if (block.type === "ordering") {
+                console.log("========== PARENT ORDERING DEBUG ==========");
+                console.log("Current question data:", currentQ);
+                console.log("Ordering block data:", block);
+                console.log("Order direction:", block?.order_direction);
+                console.log("============================================");
                   return (
                       <OrderingQuestion
                           key={idx}
