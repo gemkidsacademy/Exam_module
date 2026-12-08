@@ -553,22 +553,18 @@
       content: "",
       editable: !submitting,
       
+      
       editorProps: {
         attributes: {
-          style: `
-            flex: 1;
-            height: 100%;
-            min-height: calc(100vh - 220px);
-            overflow-y: auto;
-            padding: 16px;
-          `,
+          class: "student-writing-editor",
         },
 
         //handlePaste(view, event) {
-          ///event.preventDefault();
-          //return true;
+        //  event.preventDefault();
+        //  return true;
         //},
       },
+
 
       onUpdate: ({ editor }) => {
         setAnswerText(editor.getHTML());
@@ -880,7 +876,9 @@
           flex: 1,
           display: "flex",
           flexDirection: "column",
-          minHeight: "calc(100vh - 140px)",
+          minHeight: 0,
+          height: "calc(100vh - 140px)",
+          overflow: "hidden"
         }}
       >
 
@@ -1032,16 +1030,12 @@
 
           {/* EDITOR */}
           {editor && (
-            <EditorContent
-              editor={editor}
-              spellCheck={false}
-              style={{
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-                minHeight: "100%",
-              }}
-            />
+            <div className="student-writing-scroll">
+              <EditorContent
+                editor={editor}
+                spellCheck={false}
+              />
+            </div>
           )}
 
         </div>

@@ -478,3 +478,68 @@ html, body {
   border-radius: 4px;
   font-size: 14px;
 }
+
+/* Student writing area */
+.editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 160px);
+  overflow: hidden;
+}
+
+/* Vertical scrolling container */
+.student-writing-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border-radius: 4px;
+}
+
+/* Tiptap editable area */
+.student-writing-editor {
+  min-height: 100%;
+  outline: none;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+/* Ensure paragraphs remain readable */
+.student-writing-editor p {
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+.editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.student-writing-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.student-writing-editor {
+  min-height:1200px;
+  padding: 16px;
+  box-sizing: border-box;
+  outline: none;
+  width: 100%;
+}
+
+.student-writing-editor p {
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
