@@ -3,6 +3,10 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
+import { installAuthToken } from "./authToken";
+
+// Send the login token with every backend request (see authToken.js).
+installAuthToken();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
