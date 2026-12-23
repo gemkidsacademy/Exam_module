@@ -20,6 +20,8 @@
   import TextAlign from "@tiptap/extension-text-align";
   import useVariant from "../hooks/useVariant";
   import "./WritingComponent.css";
+  import WritingSubmitNotice from "./WritingSubmitNotice";
+  import { isWaitingForMarks, submitWriting } from "../writingSubmission";
   
 
 
@@ -101,6 +103,8 @@
     const [showPrompt, setShowPrompt] = useState(true);
     const [result, setResult] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    // null, "failed" or "pending"
+    const [submitProblem, setSubmitProblem] = useState(null);
     const [showConfirmFinish, setShowConfirmFinish] = useState(false);
 
     
@@ -220,6 +224,12 @@
         : `/api/exams/writing/result?student_id=${studentId}`;
 
     const res = await fetch(`${API_BASE}${endpoint}`);
+
+    if (await isWaitingForMarks(res)) {
+      setResult(null);
+      setSubmitProblem("pending");
+      return;
+    }
 
     if (res.status === 404) {
       setResult(null);
@@ -384,12 +394,13 @@
     examActive &&
     timeLeft === 0 &&
     !completed &&
-    !submitting
+    !submitting &&
+    !submitProblem
   ) {
     setShowConfirmFinish(false); // 👈 close modal
     finishExam();
   }
-}, [timeLeft, examActive, completed, submitting]);
+}, [timeLeft, examActive, completed, submitting, submitProblem]);
 
     
     
@@ -501,35 +512,36 @@
       console.log("variant:", variant);
       setSubmitting(true); // 🔒 LOCK UI IMMEDIATELY
     
-      try {
-        const endpoint =
-          parentMode === "homework"
-            ? "/api/student/submit-homework-writing"
-            : "/api/exams/writing/submit";
+      const endpoint =
+        parentMode === "homework"
+          ? "/api/student/submit-homework-writing"
+          : "/api/exams/writing/submit";
 
-        const res = await fetch(
-          `${API_BASE}${endpoint}?student_id=${studentId}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              answer_text: answerText,
-              writing_type: exam?.writing_type
-            })
-          }
-        );
-    
-        console.log("🟣 submit status:", res.status);
-    
-      } catch (err) {
-        console.error("❌ Submission failed:", err);
-      } finally {
-        setCompleted(true);
-        await loadResult();
-    
-        if (typeof onExamFinish === "function") {
-          onExamFinish();
+      const outcome = await submitWriting(
+        `${API_BASE}${endpoint}?student_id=${studentId}`,
+        {
+          answer_text: answerText,
+          writing_type: exam?.writing_type || ""
         }
+      );
+
+      if (outcome === "failed") {
+        // An essay that was never saved exists only on this page, so stay here.
+        setSubmitProblem((problem) => problem || "failed");
+        setSubmitting(false);
+        return;
+      }
+
+      setSubmitProblem(outcome === "pending" ? "pending" : null);
+      setCompleted(true);
+      setExamActive(false);
+      if (outcome === "marked") {
+        await loadResult();
+      }
+      setSubmitting(false);
+
+      if (typeof onExamFinish === "function") {
+        onExamFinish();
       }
     };
     
@@ -585,6 +597,17 @@
     /* -----------------------------------------------------------
        COMPLETED VIEW
     ----------------------------------------------------------- */
+    if (submitProblem === "pending") {
+      return (
+        <WritingSubmitNotice
+          status="pending"
+          busy={submitting}
+          onRetry={finishExam}
+          onBack={onBackToDashboard}
+        />
+      );
+    }
+
     if (completed && !result) {
       return (
         <div className="empty-state">
@@ -1076,6 +1099,10 @@
         <div className="spinner" />
         <p>Evaluating your writing. Please wait…</p>
       </div>
+    )}
+
+    {submitProblem === "failed" && !submitting && (
+      <WritingSubmitNotice status="failed" onRetry={finishExam} />
     )}
 
     {/* ✅ KEEP CONFIRM MODAL */}
