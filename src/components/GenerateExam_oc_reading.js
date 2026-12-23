@@ -43,7 +43,7 @@ const GenerateExam_oc_reading = ({
         setSelectedBatchId("");
 
         const response = await fetch(
-          `${BACKEND_URL}/api/exams/oc-reading-dates/${classYear}`
+          `${BACKEND_URL}/api/exams/oc-reading-dates/${classYear}?center_code=${encodeURIComponent(centerCode)}`
         );
 
         const data = await response.json();
@@ -70,7 +70,7 @@ const GenerateExam_oc_reading = ({
 
     fetchDates();
 
-  }, [classYear, mode]);
+  }, [classYear, mode, centerCode]);
   useEffect(() => {
 
   const fetchBatchIds = async () => {
@@ -88,7 +88,8 @@ const GenerateExam_oc_reading = ({
 
       const params = new URLSearchParams({
         class_year: classYear,
-        date: selectedDate
+        date: selectedDate,
+        center_code: centerCode
       });
 
       const url =
@@ -132,7 +133,7 @@ const GenerateExam_oc_reading = ({
 
   fetchBatchIds();
 
-}, [classYear, selectedDate, mode]);
+}, [classYear, selectedDate, mode, centerCode]);
 
   
   const handleGenerateHomeworkExam = async () => {

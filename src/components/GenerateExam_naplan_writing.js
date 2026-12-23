@@ -32,7 +32,7 @@ export default function GenerateExam_naplan_writing({
     const fetchAvailableDates = async () => {
       try {
         const response = await fetch(
-          `${BACKEND_URL}/api/writing/upload-dates/${selectedClassYear}`
+          `${BACKEND_URL}/api/writing/upload-dates/${selectedClassYear}?center_code=${encodeURIComponent(centerCode)}`
         );
         const data = await response.json();
 
@@ -56,7 +56,7 @@ export default function GenerateExam_naplan_writing({
     };
 
     fetchAvailableDates();
-  }, [selectedClassYear, mode]);
+  }, [selectedClassYear, mode, centerCode]);
 
   useEffect(() => {
     if (!selectedClassYear || !selectedDate || mode !== "latest") {
@@ -69,7 +69,7 @@ export default function GenerateExam_naplan_writing({
     const fetchAvailableBatches = async () => {
       try {
         const response = await fetch(
-          `${BACKEND_URL}/api/writing/available-batches?class_year=${selectedClassYear}&date=${selectedDate}&class_name=Naplan`
+          `${BACKEND_URL}/api/writing/available-batches?class_year=${selectedClassYear}&date=${selectedDate}&class_name=Naplan&center_code=${encodeURIComponent(centerCode)}`
         );
         const data = await response.json();
 
@@ -89,7 +89,7 @@ export default function GenerateExam_naplan_writing({
     };
 
     fetchAvailableBatches();
-  }, [selectedClassYear, selectedDate, mode]);
+  }, [selectedClassYear, selectedDate, mode, centerCode]);
 
   /* ===========================
      Generate Actual Exam

@@ -4,6 +4,7 @@ import ClassReportMock from "./ClassReportMock";
 import CumulativeReportMock from "./CumulativeReportMock";
 import PDFPreviewMock from "./PDFPreviewMock";
 import "./Reports.css";
+import { formatCentreDate } from "../centreDates";
 
 export default function StudentReportShell() {
   const [reportType, setReportType] = useState("student");
@@ -95,7 +96,7 @@ export default function StudentReportShell() {
                       <option value="">Select attempt date</option>
                       {availableAttemptDates.map(date => (
                         <option key={date} value={date}>
-                          {new Date(date).toLocaleDateString()}
+                          {formatCentreDate(date)}
                         </option>
                       ))}
                     </select>

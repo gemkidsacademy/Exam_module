@@ -11,6 +11,7 @@ import {
   Cell
 } from "recharts";
 import "./StudentCurrentExamReport.css";
+import { formatCentreDate } from "../centreDates";
 
 const COLORS = ["#22c55e", "#ef4444", "#94a3b8"];
 
@@ -47,7 +48,7 @@ export default function StudentCurrentExamReport({
       ============================ */}
       <h2>
         {exam.replace(/_/g, " ").toUpperCase()} —{" "}
-        {new Date(date).toLocaleDateString()}
+        {formatCentreDate(date)}
       </h2>
 
       {/* ============================

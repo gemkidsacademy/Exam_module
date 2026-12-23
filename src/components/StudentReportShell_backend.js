@@ -8,6 +8,7 @@
   import CumulativeReport_new from "./CumulativeReport_new";
          
   import "./Reports.css";
+import { formatCentreDate, formatCentreDateTime } from "../centreDates";
   
   export default function StudentReportShell_backend({
   centerCode
@@ -1030,7 +1031,7 @@ const datesForCurrentReport =
 
                   {datesForCurrentReport.map(date => (
                     <option key={date} value={date}>
-                      {new Date(date).toLocaleDateString()}
+                      {formatCentreDate(date)}
                     </option>
                   ))}
                 </select>
@@ -1058,7 +1059,7 @@ const datesForCurrentReport =
                 <div className="selected-attempts">
                   {selectedAttemptDates.map(date => (
                     <span className="attempt-chip" key={date}>
-                      {new Date(date).toLocaleDateString()}
+                      {formatCentreDate(date)}
                       <button
                         type="button"
                         onClick={() =>
@@ -1224,13 +1225,7 @@ const datesForCurrentReport =
         : availableExamDates
       ).map(d => (
         <option key={d} value={d}>
-          {new Date(d).toLocaleString("en-AU", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          {formatCentreDateTime(d)}
         </option>
       ))}
     </select>

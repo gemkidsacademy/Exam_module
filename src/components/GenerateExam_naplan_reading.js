@@ -45,7 +45,8 @@ const [selectedYear, setSelectedYear] = useState(3);
       const response = await fetch(
         `${BACKEND_URL}/naplan/reading/available-batches` +
         `?year=${selectedYear}` +
-        `&date=${selectedDate}`
+        `&date=${selectedDate}` +
+        `&center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -91,14 +92,14 @@ const [selectedYear, setSelectedYear] = useState(3);
 
   fetchAvailableBatches();
 
-}, [selectedYear, selectedDate, mode]);
+}, [selectedYear, selectedDate, mode, centerCode]);
   useEffect(() => {
   if (!selectedYear || mode !== "latest") return;
 
   const fetchAvailableDates = async () => {
     try {
       const response = await fetch(
-        `${BACKEND_URL}/naplan/reading/upload-dates/${selectedYear}`
+        `${BACKEND_URL}/naplan/reading/upload-dates/${selectedYear}?center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -126,7 +127,7 @@ const [selectedYear, setSelectedYear] = useState(3);
 
   fetchAvailableDates();
 
-}, [selectedYear, mode]);
+}, [selectedYear, mode, centerCode]);
   // useEffect(() => {
 //   const fetchAvailableYears = async () => {
 //     try {

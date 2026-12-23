@@ -25,7 +25,7 @@ export default function GenerateExam_oc_writing({
     const fetchAvailableDates = async () => {
       try {
         const response = await fetch(
-          `${API_BASE}/api/writing/upload-dates/${classYear}`
+          `${API_BASE}/api/writing/upload-dates/${classYear}?center_code=${encodeURIComponent(centerCode)}`
         );
         const data = await response.json();
 
@@ -44,7 +44,7 @@ export default function GenerateExam_oc_writing({
     };
 
     fetchAvailableDates();
-  }, [classYear, mode, API_BASE]);
+  }, [classYear, mode, API_BASE, centerCode]);
 
   useEffect(() => {
     if (!classYear || !selectedDate || mode !== "latest") {
@@ -57,7 +57,8 @@ export default function GenerateExam_oc_writing({
           `${API_BASE}/api/writing/available-batches` +
           `?class_year=${encodeURIComponent(classYear)}` +
           `&date=${selectedDate}` +
-          `&class_name=OC`
+          `&class_name=OC` +
+          `&center_code=${encodeURIComponent(centerCode)}`
         );
         const data = await response.json();
 
@@ -78,7 +79,7 @@ export default function GenerateExam_oc_writing({
     };
 
     fetchAvailableBatches();
-  }, [classYear, selectedDate, mode, API_BASE]);
+  }, [classYear, selectedDate, mode, API_BASE, centerCode]);
 
   const fetchHomeworkQuizSetup = async (selectedYear) => {
   try {

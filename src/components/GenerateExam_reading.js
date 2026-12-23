@@ -39,6 +39,7 @@ export default function GenerateExam_reading({
 
       const params = new URLSearchParams({
         class_year: selectedClassYear,
+        center_code: centerCode,
       });
 
       const url = `${BACKEND_URL}/api/available-reading-dates?${params.toString()}`;
@@ -67,7 +68,7 @@ export default function GenerateExam_reading({
   };
 
   fetchDates();
-}, [selectedClassYear, mode]);
+}, [selectedClassYear, mode, centerCode]);
 useEffect(() => {
 
   const fetchBatchIds = async () => {
@@ -85,7 +86,8 @@ useEffect(() => {
 
       const params = new URLSearchParams({
         class_year: selectedClassYear,
-        date: selectedDate
+        date: selectedDate,
+        center_code: centerCode
       });
 
       const url =
@@ -132,6 +134,7 @@ useEffect(() => {
 }, [
   selectedClassYear,
   selectedDate,
+  centerCode,
   mode
 ]);
   useEffect(() => {

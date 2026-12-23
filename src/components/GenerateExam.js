@@ -37,7 +37,8 @@ useEffect(() => {
 
       const params = new URLSearchParams({
         class_year: `Year ${parsedYear}`,
-        date: selectedDate
+        date: selectedDate,
+        center_code: centerCode
       });
 
       const url = `${BACKEND_URL}/api/available-mr-batches?${params.toString()}`;
@@ -68,7 +69,7 @@ useEffect(() => {
 
   fetchBatchIds();
 
-}, [selectedYear, selectedDate, mode]);
+}, [selectedYear, selectedDate, mode, centerCode]);
 useEffect(() => {
   const fetchDates = async () => {
     try {
@@ -78,6 +79,7 @@ useEffect(() => {
 
       const params = new URLSearchParams({
         class_year: `Year ${parsedYear}`,
+        center_code: centerCode,
       });
 
       const url = `${BACKEND_URL}/api/available-MR-dates?${params.toString()}`;
@@ -105,7 +107,7 @@ useEffect(() => {
   };
 
   fetchDates();
-}, [selectedYear, mode]);
+}, [selectedYear, mode, centerCode]);
 
   const renderText = (value) => {
     if (!value) return "";
