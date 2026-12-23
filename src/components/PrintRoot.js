@@ -1,6 +1,7 @@
 // PrintRoot.jsx
 import { forwardRef } from "react";
 import "./SelectiveReadinessOverall.css";
+import { writingScores } from "../writingSubmission";
 
 const PrintRoot = forwardRef(function PrintRoot(props, ref) {
   
@@ -137,7 +138,8 @@ console.log("BENCHMARK DATA:", overall.benchmark_bands);
   const reading = components.reading || {};
   const maths = components.mathematical_reasoning || {};
   const thinking = components.thinking_skills || {};
-  const writing = components.writing || {};
+  const { percent: writingPercent, mark: writingMark } = writingScores(components.writing);
+  const writing = { ...components.writing, score_percent: writingPercent };
   
   function getPercent(subjectData) {
     return Number(
@@ -456,7 +458,7 @@ function renderAcademicSection(
         <BenchmarkRow
           title="Writing"
           data={overall.benchmark_bands?.writing}
-          raw={writing.percent || 0}
+          raw={writingMark}
           total={25}
           studentName={studentName}
         />

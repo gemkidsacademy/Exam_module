@@ -17,6 +17,7 @@ import NaplanProtractor from "./NaplanProtractor";
 import MatchingQuestion from "./MatchingQuestion";
 import OrderingQuestion from "./OrderingQuestion";
 import CalendarQuestion from "./CalendarQuestion";
+import { cleanTypedNumber, sameAnswer, selectionLimit } from "../naplanAnswers";
 
 /* ============================================================
   MAIN COMPONENT
@@ -44,7 +45,6 @@ export default function NaplanNumeracy({
   
   const [flaggedQuestions, setFlaggedQuestions] =
     useState({});
-  const TYPE_2_MAX_SELECTIONS = 2;
 
   if (!API_BASE) {
     throw new Error("❌ REACT_APP_API_URL is not defined");
@@ -173,6 +173,9 @@ export default function NaplanNumeracy({
   const isCorrect = (() => {
   if (!currentQ) return false;
 
+  // The mark saved by the server
+  if (currentQ.is_correct === true) return true;
+
   const correctRaw = currentQ.correct_answer;
 const studentRaw = answers[String(currentQ.id)];
 
@@ -196,7 +199,9 @@ return areNumbersEqual(studentRaw, correctRaw);
 const correct = normalizeCorrectAnswer(correctRaw, currentQ.question_type);
 const student = normalizeStudentAnswer(studentRaw, currentQ.question_type);
 
-return student === correct;
+return currentQ.question_type === 4
+  ? sameAnswer(student, correct)
+  : student === correct;
 })();
   const loadExamDates = useCallback(async () => {
   try {
@@ -1131,7 +1136,11 @@ return (
 
                     if (isReview) {
 
-                      if (
+                      if (q.is_correct === true) {
+
+                        isCorrect = true;
+
+                      } else if (
                         q.question_type === 2
                       ) {
 
@@ -1204,18 +1213,6 @@ return (
                         isCorrect =
                           normalizedStudentAnswer ===
                           correctAnswer;
-                      }
-                      if (isReview && q.question_type === 8) {
-                          console.log("Student:", normalizedStudentAnswer);
-                          console.log("Correct:", correctAnswer);
-
-                          normalizedStudentAnswer.forEach((pair, i) => {
-                              console.log("Student Pair", i, pair);
-                          });
-
-                          correctAnswer.forEach((pair, i) => {
-                              console.log("Correct Pair", i, pair);
-                          });
                       }
 
                       cls += isCorrect
@@ -1653,7 +1650,7 @@ return (
               disabled={
                 isReview ||
                 (!isSelected &&
-                  normalizedSelectedAnswers.length >= TYPE_2_MAX_SELECTIONS)
+                  normalizedSelectedAnswers.length >= selectionLimit(currentQ))
               }
               onChange={() => {
                 if (isReview) return;
@@ -1954,10 +1951,9 @@ return (
                 }`}
                 value={answers[String(currentQ.id)] || ""}
                 onChange={(e) => {
-                  const value = e.target.value;
-              
-                  // allow only digits, ".", "/", ":"
-                  if (/^[0-9./:]*$/.test(value)) {
+                  const value = cleanTypedNumber(e.target.value);
+
+                  if (value !== null) {
                     handleAnswer(value);
                   }
                 }}
@@ -2033,7 +2029,7 @@ return (
               disabled={
                 isReview ||
                 (!isSelected &&
-                  selectedAnswers.length >= TYPE_2_MAX_SELECTIONS)
+                  selectedAnswers.length >= selectionLimit(currentQ))
               }
               onChange={() => {
                 if (isReview) return;

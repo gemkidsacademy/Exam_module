@@ -587,6 +587,7 @@
 
 .gap-dropdown.inline {
   display: inline-block;
+  width: auto;
   vertical-align: baseline;
 
   margin: 0 6px;

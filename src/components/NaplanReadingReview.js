@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./NaplanReadingReview.css";
+import { extractOptions, splitExtractAnswers } from "../naplanAnswers";
 
 /* ============================================================
   NAPLAN READING REVIEW
@@ -124,15 +125,10 @@ export default function NaplanReadingReview({
                     }
                   ],
 
-                  options: {
-                    A: "Extract A",
-                    B: "Extract B",
-                    C: "Extract C",
-                    D: "Extract D"
-                  },
+                  options: extractOptions(extractBlock),
 
                   correct_answer:
-                    internalQ.correct[0]
+                    internalQ.correct?.[0]
                 }
               });
             }
@@ -148,33 +144,10 @@ export default function NaplanReadingReview({
         qs.push(q);
       });
 
-      const rawAnswers =
-        data.student_answers || {};
-
-      const transformedAnswers = {};
-
-      Object.entries(rawAnswers).forEach(([qid, obj]) => {
-        const question = qs.find(
-          q => String(q.question_id) === String(qid)
-        );
-
-        // TYPE 8 grouped answers only
-        if (question?.question_type === 8 && Array.isArray(obj.answer)) {
-          obj.answer.forEach((internalAnswer, idx) => {
-            transformedAnswers[`${qid}_${idx}`] = {
-              answer: internalAnswer,
-              is_correct: Array.isArray(obj.is_correct)
-                ? obj.is_correct[idx]
-                : false
-            };
-          });
-
-          return;
-        }
-
-        // NORMAL TYPES
-        transformedAnswers[qid] = obj;
-      });
+      const transformedAnswers = splitExtractAnswers(
+        rawQs,
+        data.student_answers
+      );
 
       setQuestions(qs);
       setAnswers(transformedAnswers);

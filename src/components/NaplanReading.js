@@ -10,6 +10,16 @@ import "./NaplanReadingExam.css";
 
 import NaplanReadingReport from "./NaplanReadingReport";
 import NaplanReadingReview from "./NaplanReadingReview";
+import {
+  countGaps,
+  extractOptions,
+  gapAnswers,
+  isAnswerBlank,
+  sameAnswer,
+  selectionLimit,
+  splitAtGaps,
+  withGapAnswer,
+} from "../naplanAnswers";
 
 /* ============================================================
    MAIN COMPONENTa
@@ -36,7 +46,6 @@ export default function NaplanReading({
   const [showQuestionNavigator, setShowQuestionNavigator] =
     useState(false);
   const [selectedExamId, setSelectedExamId] = useState(null);
-  const TYPE_2_MAX_SELECTIONS = 2;
   const [explanations, setExplanations] = useState({});
   const explanationRef = useRef(null);
   
@@ -136,7 +145,7 @@ export default function NaplanReading({
     // gap fill
     case 3:
     case 6:
-      return String(value).trim() !== "";
+      return !isAnswerBlank(value);
 
     // word select
     case 7:
@@ -222,7 +231,7 @@ export default function NaplanReading({
     return student.every((v, i) => v === correct[i]);
   }
 
-  return student === correct;
+  return sameAnswer(student, correct);
 }
   const normalizeCorrectAnswer = (correctAnswer, questionType) => {
   if (correctAnswer == null) return null;
@@ -273,6 +282,10 @@ if (questionType === 5) {
   
     return String(correctAnswer).trim();
   }
+  // a sentence with more than one gap
+  if (questionType === 3 && Array.isArray(correctAnswer) && correctAnswer.length > 1) {
+    return correctAnswer.map(v => String(v).trim());
+  }
   return String(correctAnswer).trim();
 };
   const normalizeStudentAnswer = (answer, questionType) => {
@@ -307,6 +320,10 @@ if (questionType === 5) {
       }
     }
     return [];
+  }
+
+  if (questionType === 3 && Array.isArray(answer)) {
+    return answer.map(v => String(v ?? "").trim());
   }
 
   return String(answer).trim();
@@ -614,15 +631,10 @@ startExam();
                 }
               ],
 
-              options: {
-                A: "Extract A",
-                B: "Extract B",
-                C: "Extract C",
-                D: "Extract D"
-              },
+              options: extractOptions(extractBlock),
 
               correct_answer:
-                internalQ.correct[0]
+                internalQ.correct?.[0]
             }
           });
         }
@@ -1051,24 +1063,6 @@ useEffect(() => {
               q => String(q.question_id) === String(qid)
             );
 
-            // TYPE 8 grouped answers only
-            if (question?.question_type === 8 && Array.isArray(obj.answer)) {
-              obj.answer.forEach((internalAnswer, idx) => {
-                const internalId = `${qid}_${idx}`;
-
-                cleanedAnswers[internalId] = internalAnswer;
-
-                // If you trust backend for type 8, keep this
-                correctnessMap[internalId] =
-                  Array.isArray(obj.is_correct)
-                    ? obj.is_correct[idx]
-                    : false;
-              });
-
-              return;
-            }
-
-            // NORMAL QUESTION TYPES
             const normalizedAnswer = normalizeStudentAnswer(
               obj.answer,
               question?.question_type
@@ -1533,17 +1527,48 @@ useEffect(() => {
 
                 if (block.type === "gap_fill") {
                   const qid = String(currentQ.question_id);
+                  const gaps = countGaps(block.content);
 
                   return (
                     <div key={idx} className="gap-fill-block">
-                      {/* Sentence */}
-                      <p className="gap-fill-text">
-                        {block.content}
-                      </p>
+                      {/* Sentence, with a list of words in each gap */}
+                      {gaps > 0 && block.word_bank?.length > 0 ? (
+                        <p className="gap-fill-text inline-gap">
+                          {splitAtGaps(block.content).map((text, gap) => (
+                            <React.Fragment key={gap}>
+                              {gap > 0 && (
+                                <select
+                                  className="gap-dropdown inline"
+                                  aria-label={`Gap ${gap}`}
+                                  value={gapAnswers(answers[qid], gaps)[gap - 1]}
+                                  disabled={isReview}
+                                  onChange={(e) =>
+                                    handleAnswer(
+                                      withGapAnswer(answers[qid], gaps, gap - 1, e.target.value)
+                                    )
+                                  }
+                                >
+                                  <option value="">Select an answer</option>
+                                  {block.word_bank.map((word) => (
+                                    <option key={word} value={word}>
+                                      {word}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                              {text}
+                            </React.Fragment>
+                          ))}
+                        </p>
+                      ) : (
+                        <p className="gap-fill-text">
+                          {block.content}
+                        </p>
+                      )}
 
-                      {/* Word bank (if present) */}
+                      {/* Word bank for a sentence with no marked gap */}
                       {
-                        block.word_bank?.length > 0 && (
+                        gaps === 0 && block.word_bank?.length > 0 && (
 
                           <select
                             className="gap-dropdown"
@@ -1994,7 +2019,7 @@ useEffect(() => {
                               if (isSelected) {
                                 updated = selected.filter(x => x !== k);
                               } else {
-                                if (selected.length >= TYPE_2_MAX_SELECTIONS) return;
+                                if (selected.length >= selectionLimit(currentQ)) return;
                                 updated = [...selected, k];
                               }
 
@@ -2210,7 +2235,7 @@ useEffect(() => {
           
             if (Array.isArray(student)) {
               displayStudent = student
-                .map(k => optionMap?.[k] || k)
+                .map(k => optionMap?.[k] || k || "—")
                 .join(", ");
             } else {
               displayStudent = optionMap?.[student] || student;
