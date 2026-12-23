@@ -15,7 +15,8 @@ import styles from "./ExamPageThinkingSkills.module.css";
 
 import NaplanLanguageConventionsReview from "./NaplanLanguageConventionsReview";
 import NaplanLanguageConventionsReport from "./NaplanLanguageConventionsReport";
-import { cleanTypedWords, selectionLimit } from "../naplanAnswers";
+import { cleanTypedWords, describeAnswer, selectionLimit } from "../naplanAnswers";
+import { fetchExplanation, needsExplanation } from "../examExplanations";
 
 /* ============================================================
    MAIN COMPONENT
@@ -68,48 +69,16 @@ export default function NaplanLanguageConventions({
   };
   const handleGenerateExplanation = async (question) => {
     const qid = String(question.id);
-  
-    if (explanations[qid]) return;
-  
+    if (!needsExplanation(explanations[qid])) return;
+
     setLoadingExplanation(qid);
-  
-    try {
-      const res = await fetch(
-        `${API_BASE}/api/ai/explain-question-TS`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            question: question.question_blocks, // ✅ important
-            options: question.options || {},
-            correct_answer: question.correct_answer
-          })
-        }
-      );
-  
-      if (!res.ok) {
-        throw new Error("API failed");
-      }
-  
-      const data = await res.json();
-  
-      setExplanations(prev => ({
-        ...prev,
-        [qid]: data.explanation || "⚠️ Failed to generate explanation."
-      }));
-  
-    } catch (err) {
-      console.error("Explanation failed", err);
-  
-      setExplanations(prev => ({
-        ...prev,
-        [qid]: "⚠️ Failed to generate explanation."
-      }));
-    } finally {
-      setLoadingExplanation(null);
-    }
+    const text = await fetchExplanation(API_BASE, {
+      program: "naplan",
+      subject: "Language Conventions",
+      question
+    });
+    setExplanations(prev => ({ ...prev, [qid]: text }));
+    setLoadingExplanation(null);
   };
   const normalizeCorrectAnswer = (correctAnswer, questionType) => {
     if (correctAnswer == null) return null;
@@ -180,21 +149,8 @@ export default function NaplanLanguageConventions({
     // All single-answer types (1, 3, 4, 5, 6, 7)
     return String(answer).trim();
   };
-  const formatReviewAnswer = (answer, emptyValue = "No answer") => {
-    if (
-      answer == null ||
-      answer === "" ||
-      (Array.isArray(answer) && answer.length === 0)
-    ) {
-      return emptyValue;
-    }
-
-    if (typeof answer === "object") {
-      return JSON.stringify(answer);
-    }
-
-    return String(answer);
-  };
+  const formatReviewAnswer = (answer, emptyValue) =>
+    describeAnswer(currentQ, answer, emptyValue);
   function renderHighlightedText(content) {
     if (!content) return content;
   
@@ -1633,7 +1589,7 @@ if (mode === "report" && !isLoadingDates && examDates.length === 0) {
 {isReview && (
   <div style={{ marginTop: "16px" }}>
     
-    {!explanations[qid] && (
+    {needsExplanation(explanations[qid]) && (
       <button
         className="ai-explain-btn"
         onClick={() => handleGenerateExplanation(currentQ)}

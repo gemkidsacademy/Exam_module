@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./NaplanReadingReview.css";
 import { extractOptions, splitExtractAnswers } from "../naplanAnswers";
+import { fetchExplanation, naplanReadingRequest, needsExplanation } from "../examExplanations";
 
 /* ============================================================
   NAPLAN READING REVIEW
@@ -181,55 +182,12 @@ export default function NaplanReadingReview({
   ============================================================ */
   const handleGenerateExplanation = async (q) => {
     const qid = String(q.question_id);
-
-    if (explanations[qid]) return;
+    if (!needsExplanation(explanations[qid])) return;
 
     setLoadingExplanation(qid);
-
-    try {
-      const questionText = q.exam_bundle?.question_blocks
-        ?.filter(b => b.type !== "reading")
-        ?.map(b => b.content || b.text || "")
-        ?.join(" ");
-
-      const passageBlock = q.exam_bundle?.question_blocks?.find(
-        b => b.type === "reading"
-      );
-
-      const res = await fetch(
-        `${API_BASE}/api/ai/explain-question-selective-reading`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            question_text: questionText,
-            options:
-              q.exam_bundle?.options ||
-              q.exam_bundle?.image_options ||
-              {},
-            correct_answer: q.exam_bundle?.correct_answer,
-            passage: passageBlock || null
-          })
-        }
-      );
-
-      const data = await res.json();
-
-      setExplanations(prev => ({
-        ...prev,
-        [qid]: data.explanation || "⚠️ Failed to generate explanation."
-      }));
-
-    } catch (err) {
-      console.error(err);
-
-      setExplanations(prev => ({
-        ...prev,
-        [qid]: "⚠️ Failed to generate explanation."
-      }));
-    } finally {
-      setLoadingExplanation(null);
-    }
+    const text = await fetchExplanation(API_BASE, naplanReadingRequest(q));
+    setExplanations(prev => ({ ...prev, [qid]: text }));
+    setLoadingExplanation(null);
   };
 
   /* ============================================================
@@ -397,7 +355,7 @@ export default function NaplanReadingReview({
 
             
             {/* ================= AI BUTTON ================= */}
-            {!explanations[qid] && (
+            {needsExplanation(explanations[qid]) && (
               <button
                 className="ai-explain-btn"
                 onClick={() => handleGenerateExplanation(q)}

@@ -17,7 +17,8 @@ import NaplanProtractor from "./NaplanProtractor";
 import MatchingQuestion from "./MatchingQuestion";
 import OrderingQuestion from "./OrderingQuestion";
 import CalendarQuestion from "./CalendarQuestion";
-import { cleanTypedNumber, sameAnswer, selectionLimit } from "../naplanAnswers";
+import { cleanTypedNumber, describeAnswer, sameAnswer, selectionLimit } from "../naplanAnswers";
+import { fetchExplanation, needsExplanation } from "../examExplanations";
 
 /* ============================================================
   MAIN COMPONENT
@@ -617,41 +618,17 @@ onExamStart
   }, [timeLeft, mode, showConfirmFinish, finishExam]);
 //generate explanation in exam review  
 const handleGenerateExplanation = async (question) => {
-const qid = String(question.id);
+  const qid = String(question.id);
+  if (!needsExplanation(explanations[qid])) return;
 
-// prevent duplicate calls
-if (explanations[qid]) return;
-
-setLoadingExplanation(qid);
-
-try {
-  const res = await fetch(
-    `${API_BASE}/api/ai/explain-question-TS`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        question: question.question_blocks,  // ✅ FIX
-        options: question.options,
-        correct_answer: question.correct_answer
-      })
-    }
-  );
-
-  const data = await res.json();
-
-  setExplanations(prev => ({
-    ...prev,
-    [qid]: data.explanation
-  }));
-
-} catch (err) {
-  console.error("Explanation failed", err);
-} finally {
+  setLoadingExplanation(qid);
+  const text = await fetchExplanation(API_BASE, {
+    program: "naplan",
+    subject: "Numeracy",
+    question
+  });
+  setExplanations(prev => ({ ...prev, [qid]: text }));
   setLoadingExplanation(null);
-}
 };
 const toggleFlagQuestion = () => {
 
@@ -2094,31 +2071,15 @@ return (
           currentQ.question_type
         );
 
-        const formatReviewAnswer = (answer, emptyValue) => {
-          if (
-            answer == null ||
-            answer === "" ||
-            (Array.isArray(answer) && answer.length === 0)
-          ) {
-            return emptyValue;
-          }
-
-          if (typeof answer === "object") {
-            return JSON.stringify(answer);
-          }
-
-          return String(answer);
-        };
-
         return (
           <div className="numeric-review-feedback">
             <div>
               <strong>Your answer: </strong>
-              {formatReviewAnswer(studentAnswer, "No answer")}
+              {describeAnswer(currentQ, studentAnswer)}
             </div>
             <div className="correct-answer-text">
               <strong>Correct answer: </strong>
-              {formatReviewAnswer(correctAnswer, "No correct answer")}
+              {describeAnswer(currentQ, correctAnswer, "No correct answer")}
             </div>
           </div>
         );
@@ -2128,7 +2089,7 @@ return (
 {isReview && (
 <div style={{ marginTop: "16px" }}>
   
-  {!explanations[String(currentQ.id)] && (
+  {needsExplanation(explanations[String(currentQ.id)]) && (
     <button
       className="ai-explain-btn"
       onClick={() => handleGenerateExplanation(currentQ)}

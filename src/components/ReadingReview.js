@@ -2,6 +2,7 @@
   import React, { useMemo, useState } from "react";
   import "./ExamPage_reading.css";
   import "./ReadingReviewIndex.css";
+import { fetchExplanation, needsExplanation } from "../examExplanations";
 
   /**
    * ReadingReview
@@ -58,49 +59,21 @@
 
   const handleGenerateExplanation = async (question) => {
     const qid = String(question.question_id);
-
-    if (explanations[qid]) return;
+    if (!needsExplanation(explanations[qid])) return;
 
     setLoadingExplanation(qid);
-
-    try {
-      const res = await fetch(
-        `${API_BASE}/api/ai/explain-question-selective-reading`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            question_text: question.question_text,
-            options: question.answer_options || {},
-            correct_answer: question.correct_answer,
-            passage:
-              question.reading_material ||
-              question.section_ref?.reading_material
-          })
-        }
-      );
-
-      if (!res.ok) throw new Error("API failed");
-
-      const data = await res.json();
-
-      setExplanations(prev => ({
-        ...prev,
-        [qid]: data.explanation || "⚠️ Failed to generate explanation."
-      }));
-
-    } catch (err) {
-      console.error("Explanation failed", err);
-
-      setExplanations(prev => ({
-        ...prev,
-        [qid]: "⚠️ Failed to generate explanation."
-      }));
-    } finally {
-      setLoadingExplanation(null);
-    }
+    const text = await fetchExplanation(API_BASE, {
+      program: "selective",
+      subject: "Reading",
+      question: { ...question, options: question.answer_options || question.options },
+      passage:
+        question.reading_material ||
+        question.section_ref?.reading_material ||
+        question.passage ||
+        question.stimulus
+    });
+    setExplanations(prev => ({ ...prev, [qid]: text }));
+    setLoadingExplanation(null);
   };
     if (!currentQuestion) {
       return <div>No review data available.</div>;
@@ -495,7 +468,7 @@
                 )}
               </p>
 
-              {!explanations[qid] && (
+              {needsExplanation(explanations[qid]) && (
                 <button
                   className="ai-explain-btn-inline"
                   onClick={() => handleGenerateExplanation(currentQuestion)}

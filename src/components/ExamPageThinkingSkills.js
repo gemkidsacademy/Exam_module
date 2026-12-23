@@ -9,6 +9,7 @@ import "./ExamPage.css";
 import styles from "./ExamPageThinkingSkills.module.css";
 
 import ThinkingSkillsReview from "./ThinkingSkillsReview";
+import { fetchExplanation } from "../examExplanations";
 
 /* ============================================================
  MAIN COMPONENT
@@ -132,37 +133,12 @@ const handleGenerateExplanation = async () => {
 
   setLoadingExplanation(true);
   setExplanation(null);
-
-  try {
-    const response = await fetch(
-      `${API_BASE}/api/ai/explain-question-TS`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          question: currentQ.blocks,
-          options: currentQ.options,
-          correct_answer: currentQ.correct_answer
-        })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("Failed to generate explanation");
-    }
-
-    const data = await response.json();
-
-    setExplanation(data.explanation || "No explanation returned.");
-
-  } catch (err) {
-    console.error("Explanation error:", err);
-    setExplanation("Failed to generate explanation.");
-  } finally {
-    setLoadingExplanation(false);
-  }
+  setExplanation(await fetchExplanation(API_BASE, {
+    program: "selective",
+    subject: "Thinking Skills",
+    question: currentQ
+  }));
+  setLoadingExplanation(false);
 };
  const handleViewExamDetails = () => {
   console.log("🟢 View Exam Details button clicked");

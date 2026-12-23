@@ -8,6 +8,7 @@ import "./ExamPageMathematicalReasoning.css";
 
 import MathematicalReasoningReview from "./MathematicalReasoningReview";
 import "./ExamOptionStates_mr.css";
+import { fetchExplanation } from "../examExplanations";
 
 /* ============================================================
  MAIN COMPONENT
@@ -504,32 +505,11 @@ const handleGenerateExplanation = async () => {
 
   setLoadingExplanation(true);
   setExplanation(null);
-
-  try {
-    const response = await fetch(
-      `${API_BASE}/api/ai/explain-question-TS`, // reuse same endpoint
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          question: currentQ?.blocks,
-          options: currentQ?.options,
-          correct_answer: currentQ.correct_answer
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    setExplanation(data.explanation);
-
-  } catch (err) {
-    console.error("Explanation error", err);
-    setExplanation("Failed to generate explanation.");
-  }
-
+  setExplanation(await fetchExplanation(API_BASE, {
+    program: "selective",
+    subject: "Mathematical Reasoning",
+    question: currentQ
+  }));
   setLoadingExplanation(false);
 };
 const toggleFlagQuestion = () => {

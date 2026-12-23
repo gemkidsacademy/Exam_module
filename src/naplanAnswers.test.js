@@ -2,9 +2,11 @@ import {
   cleanTypedNumber,
   cleanTypedWords,
   countGaps,
+  describeAnswer,
   extractOptions,
   gapAnswers,
   isAnswerBlank,
+  orderedSlots,
   sameAnswer,
   selectionLimit,
   splitExtractAnswers,
@@ -86,4 +88,40 @@ test("the review finds the answer to each match of an extract question", () => {
   });
 
   expect(splitExtractAnswers(questions, { "q-8": { answer: null } })).toEqual({});
+});
+
+test("a review shows answers in words", () => {
+  const matching = {
+    question_type: 8,
+    question_blocks: [
+      {
+        type: "matching",
+        left_items: [{ id: "mass", text: "Mass" }],
+        right_items: [{ id: "kg", text: "Kilograms" }],
+      },
+    ],
+  };
+  expect(describeAnswer(matching, [{ left: "mass", right: "kg" }])).toBe("Mass: Kilograms");
+  expect(describeAnswer(matching, [])).toBe("No answer");
+
+  const ordering = {
+    question_type: 9,
+    question_blocks: [{ type: "ordering", items: [{ id: "big_bus", image: "x.png" }] }],
+  };
+  expect(describeAnswer(ordering, ["ant", "big_bus"])).toBe("Ant, Big bus");
+  expect(describeAnswer(ordering, [null, "ant"])).toBe("(empty), Ant");
+  expect(describeAnswer(ordering, [null, null])).toBe("No answer");
+
+  const calendar = { question_type: 10, question_blocks: [{ type: "calendar", month: "May" }] };
+  expect(describeAnswer(calendar, "8")).toBe("8 May");
+
+  const choices = { question_type: 2, options: { A: "dog", B: "https://x/b.png" } };
+  expect(describeAnswer(choices, ["A", "B"])).toBe("A. dog, B");
+  expect(describeAnswer({ question_type: 3 }, "3.5")).toBe("3.5");
+  expect(describeAnswer({ question_type: 3 }, null, "No correct answer")).toBe("No correct answer");
+});
+
+test("an ordering answer stays in the box it was put in", () => {
+  expect(orderedSlots({ "slot-3": "bus" }, 3)).toEqual([null, null, "bus"]);
+  expect(orderedSlots({ "slot-2": "b", "slot-1": "a" }, 2)).toEqual(["a", "b"]);
 });
