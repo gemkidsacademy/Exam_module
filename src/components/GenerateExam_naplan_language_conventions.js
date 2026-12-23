@@ -51,7 +51,8 @@ const GenerateExam_naplan_language_conventions = ({
       const response = await fetch(
         `${BACKEND_URL}/naplan/language-conventions/available-batches` +
         `?year=${selectedYear}` +
-        `&date=${selectedDate}`
+        `&date=${selectedDate}` +
+        `&center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -97,14 +98,14 @@ const GenerateExam_naplan_language_conventions = ({
 
   fetchAvailableBatches();
 
-}, [selectedYear, selectedDate, mode]);
+}, [selectedYear, selectedDate, mode, centerCode]);
   useEffect(() => {
   if (!selectedYear || mode !== "latest") return;
 
   const fetchAvailableDates = async () => {
     try {
       const response = await fetch(
-        `${BACKEND_URL}/naplan/language-conventions/dates/${selectedYear}`
+        `${BACKEND_URL}/naplan/language-conventions/dates/${selectedYear}?center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -132,7 +133,7 @@ const GenerateExam_naplan_language_conventions = ({
 
   fetchAvailableDates();
 
-}, [selectedYear, mode]);
+}, [selectedYear, mode, centerCode]);
   // useEffect(() => {
 //   const fetchYears = async () => {
 //     try {

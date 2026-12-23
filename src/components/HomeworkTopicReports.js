@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./HomeworkTopicReports.css";
 import StudentCurrentExamReport from "./StudentCurrentExamReport";
 import CumulativeReport from "./CumulativeReport";
+import { formatCentreDate } from "../centreDates";
 
 const HomeworkTopicReports = ({ centerCode }) => {
   const [reportType, setReportType] = useState("");
@@ -798,7 +799,7 @@ const handleGenerate = async () => {
                     key={attempt.homework_attempt_id}
                     value={attempt.date}
                   >
-                    {new Date(attempt.date).toLocaleDateString()}
+                    {formatCentreDate(attempt.date)}
                   </option>
                 ))}
               </select>
@@ -819,11 +820,11 @@ const handleGenerate = async () => {
                       className="homework-topic-report-attempt-chip"
                       key={attempt.homework_attempt_id}
                     >
-                      <span>{new Date(attempt.date).toLocaleDateString()}</span>
+                      <span>{formatCentreDate(attempt.date)}</span>
                       <button
                         type="button"
                         className="homework-topic-report-attempt-chip-remove"
-                        aria-label={`Remove ${new Date(attempt.date).toLocaleDateString()}`}
+                        aria-label={`Remove ${formatCentreDate(attempt.date)}`}
                         onClick={() => {
                           setSelectedCumulativeAttempts(currentAttempts =>
                             currentAttempts.filter(
@@ -962,7 +963,7 @@ const handleGenerate = async () => {
                       : item.homework_attempt_id
                   }
                 >
-                  {new Date(item.date).toLocaleDateString()}
+                  {formatCentreDate(item.date)}
                 </option>
               ))}
             </select>

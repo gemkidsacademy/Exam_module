@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 
 const API_BASE = process.env.REACT_APP_API_URL;
 
+// Every timezone the browser knows, plus the centre's saved one in case the
+// browser lists it under another name.
+const timeZoneOptions = (saved) =>
+  [...new Set([...Intl.supportedValuesOf("timeZone"), saved || "UTC"])].sort();
+
 export default function EditCenter() {
   const [centers, setCenters] = useState([]);
   const [selectedCenter, setSelectedCenter] = useState("");
@@ -288,25 +293,11 @@ export default function EditCenter() {
                 onChange={handleChange}
                 className="w-full border rounded-lg px-4 py-3"
               >
-                <option value="Australia/Sydney">
-                  Australia/Sydney
-                </option>
-
-                <option value="Australia/Melbourne">
-                  Australia/Melbourne
-                </option>
-
-                <option value="Australia/Brisbane">
-                  Australia/Brisbane
-                </option>
-
-                <option value="Australia/Perth">
-                  Australia/Perth
-                </option>
-
-                <option value="UTC">
-                  UTC
-                </option>
+                {timeZoneOptions(formData.timeZone).map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
 
               </select>
 

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import "./CumulativeReport.css";
+import { formatCentreDate } from "../centreDates";
 
 /**
  * CumulativeReport
@@ -801,7 +802,8 @@ function formatDate(date) {
 
   if (!date) return "";
 
-  return new Date(date).toLocaleDateString(
+  return formatCentreDate(
+    date,
     undefined,
     {
       day: "numeric",

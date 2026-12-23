@@ -30,7 +30,7 @@ export default function GenerateExam_oc_mathematical_reasoning({
         setSelectedBatchId("");
 
         const response = await fetch(
-          `${BACKEND_URL}/api/exams/oc-mathematical-reasoning-dates/${classYear}`
+          `${BACKEND_URL}/api/exams/oc-mathematical-reasoning-dates/${classYear}?center_code=${encodeURIComponent(centerCode)}`
         );
 
         if (!response.ok) {
@@ -55,7 +55,7 @@ export default function GenerateExam_oc_mathematical_reasoning({
     };
 
     fetchDates();
-  }, [classYear, mode]);
+  }, [classYear, mode, centerCode]);
   useEffect(() => {
 
   const fetchBatchIds = async () => {
@@ -73,7 +73,8 @@ export default function GenerateExam_oc_mathematical_reasoning({
 
       const params = new URLSearchParams({
         class_year: classYear,
-        date: selectedDate
+        date: selectedDate,
+        center_code: centerCode
       });
 
       const url =
@@ -117,7 +118,7 @@ export default function GenerateExam_oc_mathematical_reasoning({
 
   fetchBatchIds();
 
-}, [classYear, selectedDate, mode]);
+}, [classYear, selectedDate, mode, centerCode]);
 
   /* ===========================
      Generate OC Mathematical Reasoning Exam

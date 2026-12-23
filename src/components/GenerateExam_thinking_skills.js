@@ -35,7 +35,8 @@ useEffect(() => {
 
       const params = new URLSearchParams({
         class_year: `Year ${selectedClassYear}`,
-        date: selectedDate
+        date: selectedDate,
+        center_code: centerCode
       });
 
       const url =
@@ -71,7 +72,7 @@ useEffect(() => {
 
   fetchBatchIds();
 
-}, [selectedClassYear, selectedDate, mode]);
+}, [selectedClassYear, selectedDate, mode, centerCode]);
 
 useEffect(() => {
   const fetchDates = async () => {
@@ -80,6 +81,7 @@ useEffect(() => {
 
       const params = new URLSearchParams({
         class_year: `Year ${selectedClassYear}`,
+        center_code: centerCode,
       });
 
       const url = `${BACKEND_URL}/api/available-thinking-dates-new?${params.toString()}`;
@@ -107,7 +109,7 @@ useEffect(() => {
   };
 
   fetchDates();
-}, [selectedClassYear, mode]);
+}, [selectedClassYear, mode, centerCode]);
 
   /* ===========================
      Generate Exam Handler

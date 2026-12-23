@@ -61,7 +61,8 @@ export default function GenerateExam_writing({
         `${BACKEND_URL}/api/writing/available-batches` +
         `?class_year=${encodeURIComponent(selectedClassYear)}` +
         `&date=${selectedDate}` +
-        `&class_name=${encodeURIComponent(selectedClass)}`
+        `&class_name=${encodeURIComponent(selectedClass)}` +
+        `&center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -122,6 +123,7 @@ export default function GenerateExam_writing({
 }, [
   selectedClassYear,
   selectedDate,
+  centerCode,
   mode
 ]); 
   useEffect(() => {
@@ -144,11 +146,11 @@ export default function GenerateExam_writing({
 
       console.log(
         "📡 CALLING:",
-        `${BACKEND_URL}/api/writing/upload-dates/${selectedClassYear}`
+        `${BACKEND_URL}/api/writing/upload-dates/${selectedClassYear}?center_code=${encodeURIComponent(centerCode)}`
       );
 
       const response = await fetch(
-        `${BACKEND_URL}/api/writing/upload-dates/${selectedClassYear}`
+        `${BACKEND_URL}/api/writing/upload-dates/${selectedClassYear}?center_code=${encodeURIComponent(centerCode)}`
       );
 
       console.log("📥 RESPONSE STATUS:", response.status);
@@ -181,7 +183,7 @@ export default function GenerateExam_writing({
 
   fetchAvailableDates();
 
-}, [selectedClassYear, mode]);
+}, [selectedClassYear, mode, centerCode]);
   useEffect(() => {
     const load = async () => {
       try {

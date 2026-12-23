@@ -32,7 +32,8 @@ const GenerateExamNaplanNumeracy = ({
       const response = await fetch(
         `${BACKEND_URL}/naplan/numeracy/available-batches` +
         `?class_year=${selectedYear}` +
-        `&date=${selectedDate}`
+        `&date=${selectedDate}` +
+        `&center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -60,14 +61,14 @@ const GenerateExamNaplanNumeracy = ({
 
   fetchAvailableBatches();
 
-}, [selectedYear, selectedDate, mode]);
+}, [selectedYear, selectedDate, mode, centerCode]);
   useEffect(() => {
   if (!selectedYear || mode !== "latest") return;
 
   const fetchAvailableDates = async () => {
     try {
       const response = await fetch(
-        `${BACKEND_URL}/naplan/numeracy/dates/${selectedYear}`
+        `${BACKEND_URL}/naplan/numeracy/dates/${selectedYear}?center_code=${encodeURIComponent(centerCode)}`
       );
 
       const data = await response.json();
@@ -95,7 +96,7 @@ const GenerateExamNaplanNumeracy = ({
   };
 
   fetchAvailableDates();
-}, [selectedYear, mode]);
+}, [selectedYear, mode, centerCode]);
 
   // ---------------------------------------
   // Fetch available class years

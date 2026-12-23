@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "./CumulativeReport_new.css";
+import { centreDateOnly, formatCentreDate } from "../centreDates";
 
 export default function CumulativeReport_new({
   studentId,
@@ -67,8 +68,7 @@ export default function CumulativeReport_new({
         }
 
         attemptDates.forEach(date => {
-          const iso = new Date(date).toISOString().split("T")[0];
-          params.append("attempt_dates", iso);
+          params.append("attempt_dates", centreDateOnly(date));
         });
         console.log("DATES SENT TO BACKEND:", attemptDates);
 
@@ -412,7 +412,7 @@ function SimpleLineChart({ attempts = [], exam }) {
       {safeAttempts.map((a, i) => {
         const x = padding + (i + 1) * xStep;
       
-        const label = new Date(a.date).toLocaleDateString("en-US", {
+        const label = formatCentreDate(a.date, "en-US", {
           month: "short",
           day: "numeric"
         });

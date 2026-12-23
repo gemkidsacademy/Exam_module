@@ -194,7 +194,8 @@ useEffect(() => {
 
       const params = new URLSearchParams({
         class_year: `Year ${classYear}`,
-        date: selectedDate
+        date: selectedDate,
+        center_code: centerCode
       });
 
       const url =
@@ -238,14 +239,14 @@ useEffect(() => {
 
   fetchBatchIds();
 
-}, [classYear, selectedDate, mode]);
+}, [classYear, selectedDate, mode, centerCode]);
 useEffect(() => {
   const fetchDates = async () => {
     try {
       if (!classYear || mode !== "latest") return;
 
       const response = await fetch(
-        `${BACKEND_URL}/api/exams/oc-thinking-skills-dates/${classYear}`
+        `${BACKEND_URL}/api/exams/oc-thinking-skills-dates/${classYear}?center_code=${encodeURIComponent(centerCode)}`
       );
 
       if (!response.ok) {
@@ -270,7 +271,7 @@ useEffect(() => {
   };
 
   fetchDates();
-}, [classYear, mode]);
+}, [classYear, mode, centerCode]);
 console.log("MODE:", mode);
 console.log("AVAILABLE DATES:", availableDates);
 console.log("CLASS YEAR:", classYear);
