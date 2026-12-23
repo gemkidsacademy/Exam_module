@@ -15,6 +15,7 @@ import styles from "./ExamPageThinkingSkills.module.css";
 
 import NaplanLanguageConventionsReview from "./NaplanLanguageConventionsReview";
 import NaplanLanguageConventionsReport from "./NaplanLanguageConventionsReport";
+import { cleanTypedWords, selectionLimit } from "../naplanAnswers";
 
 /* ============================================================
    MAIN COMPONENT
@@ -29,7 +30,6 @@ export default function NaplanLanguageConventions({
   const studentId = sessionStorage.getItem("student_id");
   const API_BASE = process.env.REACT_APP_API_URL;
   //const API_BASE = "http://127.0.0.1:8000";
-  const TYPE_2_MAX_SELECTIONS = 2;
   const isPopNavigationRef = useRef(false);
 
   if (!API_BASE) {
@@ -1367,7 +1367,7 @@ if (mode === "report" && !isLoadingDates && examDates.length === 0) {
                       if (isSelected) {
                         updated = selected.filter(v => v !== opt.id);
                       } else {
-                        if (!isSelected && selected.length >= TYPE_2_MAX_SELECTIONS) return;
+                        if (!isSelected && selected.length >= selectionLimit(currentQ)) return;
                         updated = [...selected, opt.id];
                       }
 
@@ -1415,6 +1415,7 @@ if (mode === "report" && !isLoadingDates && examDates.length === 0) {
     normalizeCorrectAnswer(currentQ.correct_answer, currentQ.question_type) || "";
 
   const isTextCorrect =
+    isCorrect ||
     studentAnswer.trim().toLowerCase() ===
     String(correctAnswer).trim().toLowerCase();
 
@@ -1426,11 +1427,7 @@ if (mode === "report" && !isLoadingDates && examDates.length === 0) {
         placeholder="Type your answer here"
         value={studentAnswer}
         onChange={(e) => {
-          const cleanedValue = e.target.value
-            .replace(/[^a-zA-Z]/g, "")
-            .toLowerCase();
-
-          handleAnswer(cleanedValue);
+          handleAnswer(cleanTypedWords(e.target.value));
         }}
         disabled={isReview}
         spellCheck={false}
@@ -1534,13 +1531,16 @@ if (mode === "report" && !isLoadingDates && examDates.length === 0) {
         {currentQ.question_blocks
           .filter(b => b.type === "image" && b.role === "option")
           .map((block, idx) => {
-            const optionKey = String(idx); // ✅ FIX
+            const optionKey = String.fromCharCode(65 + idx);
 
             const src =
               block.src ||
               `${process.env.REACT_APP_IMAGE_BASE_URL}/${block.name}`;
 
-            const isSelected = answers[qid] === optionKey;
+            const isSelected =
+              answers[qid] === optionKey ||
+              // saved by an earlier version of this page
+              String(answers[qid]) === String(idx);
 
             return (
               <div
@@ -1601,7 +1601,7 @@ if (mode === "report" && !isLoadingDates && examDates.length === 0) {
               if (isSelected) {
                 updated = selected.filter(v => v !== key);
               } else {
-                if (selected.length >= TYPE_2_MAX_SELECTIONS) return;
+                if (selected.length >= selectionLimit(currentQ)) return;
                 updated = [...selected, key];
               }
 
