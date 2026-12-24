@@ -92,7 +92,8 @@ const NaplanDashboard = () => {
 
   const ActiveComponent = activeSubject?.component;
   const handleLogout = () => {
-    window.location.reload();
+    sessionStorage.clear();
+    window.location.assign("/");
   };
   
   useEffect(() => {

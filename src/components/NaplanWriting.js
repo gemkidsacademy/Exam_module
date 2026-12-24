@@ -22,6 +22,12 @@
   import "./WritingComponent.css";
   import WritingSubmitNotice from "./WritingSubmitNotice";
   import { isWaitingForMarks, submitWriting } from "../writingSubmission";
+  import {
+    clearSavedAnswers,
+    getSavedAnswers,
+    submitLeftoverAnswers,
+    useSavedAnswers
+  } from "../examDrafts";
   
 
 
@@ -66,6 +72,7 @@
     ----------------------------------------------------------- */
     const [exam, setExam] = useState(null);
     const variant = useVariant(parentVariant);
+    const isHomework = parentMode === "homework" || variant === "homework";
     const [examActive, setExamActive] = useState(false);
     const navigate = useNavigate();
     const CustomTextStyle = TextStyle.extend({
@@ -107,6 +114,27 @@
     const [submitProblem, setSubmitProblem] = useState(null);
     const [showConfirmFinish, setShowConfirmFinish] = useState(false);
 
+    const finishUrl = `${API_BASE}${
+      parentMode === "homework"
+        ? "/api/student/submit-homework-writing"
+        : "/api/exams/writing/submit"
+    }?student_id=${studentId}`;
+    const submission = {
+      answer_text: answerText,
+      writing_type: exam?.writing_type || ""
+    };
+
+    // Answers are kept on this device until the server has them.
+    useSavedAnswers({
+      active: examActive && !completed,
+      studentId,
+      url: finishUrl,
+      body: submission,
+      answers: answerText,
+      questions: exam?.question_text,
+      timeLeft
+    });
+
     
 
 
@@ -117,7 +145,7 @@
       setLoading(true);
 
       const endpoint =
-        variant === "homework"
+        isHomework
           ? `/api/student/homework-writing-result-by-attempt?attempt_id=${attemptId}`
           : `/api/exams/writing/result-by-attempt?attempt_id=${attemptId}`;
 
@@ -418,6 +446,16 @@
 
   const init = async () => {
     try {
+      if (
+        !parentMode?.startsWith("report") &&
+        (await submitLeftoverAnswers(studentId, finishUrl))
+      ) {
+        setCompleted(true);
+        await loadResult();
+        onExamFinish?.();
+        return;
+      }
+
       // 🔴 HOMEWORK FLOW
       // Report mode
       if (parentMode?.startsWith("report")) {
@@ -512,18 +550,7 @@
       console.log("variant:", variant);
       setSubmitting(true); // 🔒 LOCK UI IMMEDIATELY
     
-      const endpoint =
-        parentMode === "homework"
-          ? "/api/student/submit-homework-writing"
-          : "/api/exams/writing/submit";
-
-      const outcome = await submitWriting(
-        `${API_BASE}${endpoint}?student_id=${studentId}`,
-        {
-          answer_text: answerText,
-          writing_type: exam?.writing_type || ""
-        }
-      );
+      const outcome = await submitWriting(finishUrl, submission);
 
       if (outcome === "failed") {
         // An essay that was never saved exists only on this page, so stay here.
@@ -532,6 +559,7 @@
         return;
       }
 
+      clearSavedAnswers(studentId, finishUrl);
       setSubmitProblem(outcome === "pending" ? "pending" : null);
       setCompleted(true);
       setExamActive(false);
@@ -582,6 +610,15 @@
         setAnswerText(editor.getHTML());
       },
     });
+    // Put back an essay that was being written before the page was closed.
+    useEffect(() => {
+      if (!examActive || !editor) return;
+      const saved = getSavedAnswers(studentId, finishUrl, exam?.question_text);
+      if (!saved) return;
+      editor.commands.setContent(saved);
+      setAnswerText(saved);
+    }, [examActive, editor, exam, studentId, finishUrl]);
+
     /* -----------------------------------------------------------
        LOADING STATE
     ----------------------------------------------------------- */

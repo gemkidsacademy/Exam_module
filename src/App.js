@@ -20,6 +20,7 @@ import WritingReview from "./components/WritingReview";
 
 import Foundational_dashboard from "./components/Foundational_dashboard";
 import NaplanDashboard from "./components/NaplanDashboard";
+import ExamSubmitNotice from "./components/ExamSubmitNotice";
 
 
 // --- Login Page ---
@@ -364,7 +365,12 @@ const FullWidthLayout = ({ children }) => {
 
 // --- Main App ---
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // A student who refreshes the page during an exam stays logged in.
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    () =>
+      sessionStorage.getItem("user_type") === "STUDENT" &&
+      Boolean(sessionStorage.getItem("student_id"))
+  );
   const [doctorData, setDoctorData] = useState(null);
   const [sessionToken, setSessionToken] = useState(null);
 
@@ -374,6 +380,7 @@ function App() {
 
   return (
     <Router>
+      <ExamSubmitNotice />
       {/* 🔥 REAL APP LAYOUT WRAPPER */}
       
         <Routes>

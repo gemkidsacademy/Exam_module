@@ -22,6 +22,12 @@
   import "./WritingComponent.css";
   import WritingSubmitNotice from "./WritingSubmitNotice";
   import { isWaitingForMarks, submitWriting } from "../writingSubmission";
+  import {
+    clearSavedAnswers,
+    getSavedAnswers,
+    submitLeftoverAnswers,
+    useSavedAnswers
+  } from "../examDrafts";
   
 
 
@@ -106,6 +112,27 @@
     // null, "failed" or "pending"
     const [submitProblem, setSubmitProblem] = useState(null);
     const [showConfirmFinish, setShowConfirmFinish] = useState(false);
+
+    const finishUrl = `${API_BASE}${
+      variant === "homework"
+        ? "/api/student/submit-homework-writing"
+        : "/api/exams/writing/submit"
+    }?student_id=${studentId}`;
+    const submission = {
+      answer_text: answerText,
+      writing_type: exam?.writing_type || ""
+    };
+
+    // Answers are kept on this device until the server has them.
+    useSavedAnswers({
+      active: examActive && !completed,
+      studentId,
+      url: finishUrl,
+      body: submission,
+      answers: answerText,
+      questions: exam?.question_text,
+      timeLeft
+    });
 
     
 
@@ -418,6 +445,16 @@
 
   const init = async () => {
     try {
+      if (
+        !parentMode?.startsWith("report") &&
+        (await submitLeftoverAnswers(studentId, finishUrl))
+      ) {
+        setCompleted(true);
+        await loadResult();
+        onExamFinish?.();
+        return;
+      }
+
       // 🔴 HOMEWORK FLOW
       if (parentMode === "report") {
         await loadResult();
@@ -503,18 +540,7 @@
       console.log("🟣 finishExam() called");
       setSubmitting(true); // 🔒 LOCK UI IMMEDIATELY
     
-      const endpoint =
-        variant === "homework"
-          ? "/api/student/submit-homework-writing"
-          : "/api/exams/writing/submit";
-
-      const outcome = await submitWriting(
-        `${API_BASE}${endpoint}?student_id=${studentId}`,
-        {
-          answer_text: answerText,
-          writing_type: exam?.writing_type || ""
-        }
-      );
+      const outcome = await submitWriting(finishUrl, submission);
 
       if (outcome === "failed") {
         // An essay that was never saved exists only on this page, so stay here.
@@ -523,6 +549,7 @@
         return;
       }
 
+      clearSavedAnswers(studentId, finishUrl);
       setSubmitProblem(outcome === "pending" ? "pending" : null);
       setCompleted(true);
       setExamActive(false);
@@ -577,6 +604,15 @@
         setAnswerText(editor.getHTML());
       },
     });
+    // Put back an essay that was being written before the page was closed.
+    useEffect(() => {
+      if (!examActive || !editor) return;
+      const saved = getSavedAnswers(studentId, finishUrl, exam?.question_text);
+      if (!saved) return;
+      editor.commands.setContent(saved);
+      setAnswerText(saved);
+    }, [examActive, editor, exam, studentId, finishUrl]);
+
     /* -----------------------------------------------------------
        LOADING STATE
     ----------------------------------------------------------- */

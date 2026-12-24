@@ -17,6 +17,12 @@ import NaplanLanguageConventionsReview from "./NaplanLanguageConventionsReview";
 import NaplanLanguageConventionsReport from "./NaplanLanguageConventionsReport";
 import { cleanTypedWords, describeAnswer, selectionLimit } from "../naplanAnswers";
 import { fetchExplanation, needsExplanation } from "../examExplanations";
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
 /* ============================================================
    MAIN COMPONENT
@@ -359,6 +365,22 @@ useEffect(() => {
   };
 }, [mode, currentIndex, showConfirmFinish]);
   
+  const finishUrl =
+    isHomework
+      ? `${API_BASE}/api/student/finish-homework-exam/naplan-language-conventions`
+      : `${API_BASE}/api/student/finish-exam/naplan-language-conventions`;
+
+  // Answers are kept on this device until the server has them.
+  useSavedAnswers({
+    active: mode === "exam" && questions.length > 0,
+    studentId,
+    url: finishUrl,
+    body: { student_id: studentId, answers },
+    answers,
+    questions,
+    timeLeft
+  });
+
     /* ============================================================
      START / RESUME EXAM
   ============================================================ */
@@ -380,6 +402,8 @@ useEffect(() => {
         : `${API_BASE}/api/student/start-exam/naplan-language-conventions`;
 
     try {
+      await submitLeftoverAnswers(studentId, finishUrl);
+
       const response = await fetch(
         startUrl,
         {
@@ -409,6 +433,8 @@ useEffect(() => {
       setTimeLeft(
         examPayload.remaining_time
       );
+      const saved = getSavedAnswers(studentId, finishUrl, examPayload.questions || []);
+      if (saved) setAnswers(saved);
 
       onExamStart?.();
 
@@ -427,6 +453,7 @@ useEffect(() => {
   mode,
   parentMode,
   API_BASE,
+  finishUrl,
   loadReport,
   onExamStart
 ]);
@@ -440,21 +467,7 @@ useEffect(() => {
   hasSubmittedRef.current = true;
 
   try {
-    const finishUrl =
-      isHomework
-        ? `${API_BASE}/api/student/finish-homework-exam/naplan-language-conventions`
-        : `${API_BASE}/api/student/finish-exam/naplan-language-conventions`;
-
-    await fetch(finishUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        student_id: studentId,
-        answers
-      })
-    });
+    await submitExam(studentId, finishUrl, { student_id: studentId, answers });
 
     await loadExamDates();
     setMode("report");
@@ -466,10 +479,9 @@ useEffect(() => {
   }
 
 }, [
-  API_BASE,
   studentId,
   answers,
-  parentMode,
+  finishUrl,
   loadReport,
   onExamFinish
 ]);

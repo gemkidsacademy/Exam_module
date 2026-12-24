@@ -19,6 +19,12 @@ import OrderingQuestion from "./OrderingQuestion";
 import CalendarQuestion from "./CalendarQuestion";
 import { cleanTypedNumber, describeAnswer, sameAnswer, selectionLimit } from "../naplanAnswers";
 import { fetchExplanation, needsExplanation } from "../examExplanations";
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
 /* ============================================================
   MAIN COMPONENT
@@ -482,6 +488,22 @@ useEffect(() => {
 }, [mode]);
   
   
+  const finishUrl =
+    parentMode === "homework"
+      ? `${API_BASE}/api/student/finish-homework-exam/naplan-numeracy`
+      : `${API_BASE}/api/student/finish-exam/naplan-numeracy`;
+
+  // Answers are kept on this device until the server has them.
+  useSavedAnswers({
+    active: mode === "exam" && questions.length > 0,
+    studentId,
+    url: finishUrl,
+    body: { student_id: studentId, answers },
+    answers,
+    questions,
+    timeLeft
+  });
+
   /* ============================================================
     START / RESUME EXAM
   ============================================================ */
@@ -495,6 +517,8 @@ if (
 ) return;
 
 const startExam = async () => {
+  await submitLeftoverAnswers(studentId, finishUrl);
+
   const startUrl =
     parentMode === "homework"
       ? `${API_BASE}/api/student/start-homework-exam/naplan-numeracy`
@@ -525,6 +549,8 @@ const startExam = async () => {
 
   setQuestions(qs);
   setTimeLeft(data.remaining_time);
+  const saved = getSavedAnswers(studentId, finishUrl, qs);
+  if (saved) setAnswers(saved);
   onExamStart?.();
 };
 
@@ -535,6 +561,7 @@ studentId,
 mode,
 parentMode,
 API_BASE,
+finishUrl,
 loadExamDates,
 onExamStart
 ]);
@@ -559,21 +586,7 @@ onExamStart
   setMode("submitting");
 
   try {
-    const finishUrl =
-      parentMode === "homework"
-        ? `${API_BASE}/api/student/finish-homework-exam/naplan-numeracy`
-        : `${API_BASE}/api/student/finish-exam/naplan-numeracy`;
-
-    await fetch(finishUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        student_id: studentId,
-        answers
-      })
-    });
+    await submitExam(studentId, finishUrl, { student_id: studentId, answers });
     const latestDates = await loadExamDates();
 
     if (latestDates?.length > 0) {
@@ -589,10 +602,9 @@ onExamStart
   }
 
 }, [
-  API_BASE,
   studentId,
   answers,
-  parentMode,
+  finishUrl,
   loadExamDates,
   onExamFinish
 ]); 

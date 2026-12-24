@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import "./ExamPage_reading.css";   
 import ReadingReviewOC from "./ReadingReviewOC";   
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
 export default function ReadingComponentOC({
   studentId,
@@ -318,6 +324,19 @@ useEffect(() => {
 
   const [timeLeft, setTimeLeft] = useState(null);
 
+  const finishUrl = `${API_BASE}${SUBMIT_ENDPOINT}`;
+
+  // Answers are kept on this device until the server has them.
+  useSavedAnswers({
+    active: mode === "exam" && !finished && questions.length > 0,
+    studentId,
+    url: finishUrl,
+    body: { session_id: attemptId, answers },
+    answers,
+    questions,
+    timeLeft
+  });
+
   const [report, setReport] = useState(null);
   const normalizedReport = useMemo(() => {
       if (!report) return null;
@@ -441,6 +460,8 @@ useEffect(() => {
 
 
   const loadExam = async () => {
+    await submitLeftoverAnswers(studentId, finishUrl);
+
     // 1️⃣ Start / resume attempt
     const res = await fetch(
       `${API_BASE}${START_ENDPOINT}`,
@@ -546,6 +567,8 @@ console.log("✅ FLATTENED QUESTIONS COUNT:", flatQuestions.length);
     setExam(examData.exam_json);
     setIndex(0); // ✅ REQUIRED
     setQuestions(flatQuestions);
+    const saved = getSavedAnswers(studentId, finishUrl, flatQuestions);
+    if (saved) setAnswers(saved);
     setMode("exam"); 
     
 
@@ -695,17 +718,10 @@ useEffect(() => {
   if (finished) return;
 
   try {
-    const res = await fetch(
-      `${API_BASE}${SUBMIT_ENDPOINT}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          session_id: attemptId,
-          answers
-        })
-      }
-    );
+    const res = await submitExam(studentId, finishUrl, {
+      session_id: attemptId,
+      answers
+    });
 
     if (!res.ok) {
       const errText = await res.text();
@@ -716,7 +732,12 @@ useEffect(() => {
     const data = await res.json();
 
     // ✅ IMPORTANT FIX
-    setReport(data.report);
+    if (data.report) {
+      setReport(data.report);
+    } else {
+      // An earlier try had already reached the server.
+      await loadReportBySession(attemptId);
+    }
     setMode("report");          // 🔥 ADD THIS LINE
     setFinished(true);
 

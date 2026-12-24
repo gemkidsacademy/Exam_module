@@ -10,6 +10,12 @@ import styles from "./ExamPageThinkingSkills.module.css";
 
 import ThinkingSkillsReview from "./ThinkingSkillsReview";
 import { fetchExplanation } from "../examExplanations";
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
 /* ============================================================
  MAIN COMPONENT
@@ -183,6 +189,22 @@ const [showQuestionNavigator, setShowQuestionNavigator] =
 const [flaggedQuestions, setFlaggedQuestions] =
   useState({});
 
+
+const finishUrl =
+  variant === "homework"
+    ? `${API_BASE}/api/student/finish-homework-thinkingskills`
+    : `${API_BASE}/api/student/finish-exam/thinking-skills`;
+
+// Answers are kept on this device until the server has them.
+useSavedAnswers({
+  active: mode === "exam" && questions.length > 0,
+  studentId,
+  url: finishUrl,
+  body: { student_id: studentId, exam_attempt_id: examAttemptId, answers },
+  answers,
+  questions,
+  timeLeft
+});
 
 // ---------------- REPORT ----------------
 const [report, setReport] = useState(null);
@@ -360,6 +382,8 @@ useEffect(() => {
     console.log("🚀 START MODE:", mode);
     console.log("🌐 ENDPOINT:", startEndpoint);
 
+    await submitLeftoverAnswers(studentId, finishUrl);
+
     const res = await fetch(`${API_BASE}${startEndpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -387,6 +411,8 @@ useEffect(() => {
     setQuestions(data.questions || []);
     console.log("✅ SET QUESTIONS:", data.questions);
     setTimeLeft(data.remaining_time);
+    const saved = getSavedAnswers(studentId, finishUrl, data.questions || []);
+    if (saved) setAnswers(saved);
     onExamStart?.();
 
   } catch (err) {
@@ -432,32 +458,7 @@ const finishExam = useCallback(
     console.log("📤 Payload:", payload);
 
     try {
-      console.log("🌐 Calling finish-exam API...");
-      const finishEndpoint =
-         variant === "homework"
-          ? "/api/student/finish-homework-thinkingskills"
-          : "/api/student/finish-exam/thinking-skills";
-
-      console.log("🏁 FINISH MODE:", mode);
-      console.log("🌐 FINISH ENDPOINT:", finishEndpoint);
-      console.log("📤 FINAL PAYLOAD:", payload);
-      console.log("📤 student_id type:", typeof payload.student_id);
-      console.log("📤 exam_attempt_id:", payload.exam_attempt_id);
-      console.log("📤 answers type:", typeof payload.answers);
-      console.log("📤 answers value:", payload.answers);
-
-      const response = await fetch(
-      `${API_BASE}${finishEndpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }
-      );
-
-      console.log("✅ finish-exam response status:", response.status);
-      const responseText = await response.text();
-      console.log("📥 RAW RESPONSE:", responseText);
+      await submitExam(studentId, finishUrl, payload);
 
       console.log("📊 Loading report after submission...");
       await loadReport();
@@ -470,7 +471,7 @@ const finishExam = useCallback(
       console.error("❌ finish-exam error:", err);
     }
   },
-  [studentId, answers, loadReport, onExamFinish, examAttemptId]
+  [studentId, answers, finishUrl, loadReport, onExamFinish, examAttemptId]
 );
 
 /* ============================================================
