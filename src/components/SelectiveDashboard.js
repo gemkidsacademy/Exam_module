@@ -89,7 +89,8 @@ const SelectiveDashboard = () => {
   
   const ActiveComponent = activeSubject?.component;
   const handleLogout = () => {
-    window.location.reload();
+    sessionStorage.clear();
+    window.location.assign("/");
   };
   const handleSubjectSelect = (subject) => {
   if (examInProgress) {

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import "./SelectiveDashboard.css"; // you can reuse same CSS
 
 // EXAM COMPONENTS
@@ -40,7 +39,6 @@ const SUBJECTS = [
 ];
 
 const OCDashboard = () => {
-  const navigate = useNavigate();
 
   const [activeSubject, setActiveSubject] = useState(null);
   const [examInProgress, setExamInProgress] = useState(false);
@@ -67,7 +65,7 @@ const OCDashboard = () => {
     sessionStorage.clear();
 
     // Return to login page
-    navigate("/");
+    window.location.assign("/");
   };
 
   const handleSubjectSelect = (subject) => {
@@ -203,7 +201,7 @@ useEffect(() => {
             </button>
             <button
               className="logout-button"
-              onClick={() => window.location.reload()}
+              onClick={handleLogout}
             >
               Logout
             </button>

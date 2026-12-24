@@ -9,6 +9,12 @@ import "./ExamPageMathematicalReasoning.css";
 import MathematicalReasoningReview from "./MathematicalReasoningReview";
 import "./ExamOptionStates_mr.css";
 import { fetchExplanation } from "../examExplanations";
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
 /* ============================================================
  MAIN COMPONENT
@@ -328,6 +334,22 @@ useEffect(() => {
 useEffect(() => {
   console.log("🔄 MODE CHANGED:", mode);
 }, [mode]);
+const finishUrl =
+  variant === "homework"
+    ? `${API_BASE}/api/student/finish-homework-math-reasoning`
+    : `${API_BASE}/api/student/finish-exam`;
+
+// Answers are kept on this device until the server has them.
+useSavedAnswers({
+  active: mode === "exam" && questions.length > 0,
+  studentId,
+  url: finishUrl,
+  body: { student_id: studentId, answers },
+  answers,
+  questions,
+  timeLeft
+});
+
 /* ============================================================
    START / RESUME EXAM (SINGLE SOURCE OF TRUTH)
 ============================================================ */
@@ -342,6 +364,11 @@ useEffect(() => {
         variant === "homework"
           ? "/api/student/start-homework-mr"
           : "/api/student/start-exam";
+
+      // Homework can be opened again after its time, so nothing is handed in.
+      if (variant !== "homework") {
+        await submitLeftoverAnswers(studentId, finishUrl);
+      }
 
       const res = await fetch(
         `${API_BASE}${endpoint}`,
@@ -390,6 +417,8 @@ useEffect(() => {
 
       setQuestions(normalizedQuestions);
       setTimeLeft(data.remaining_time);
+      const saved = getSavedAnswers(studentId, finishUrl, normalizedQuestions);
+      if (saved) setAnswers(saved);
       setMode("exam");
       onExamStart?.();
 
@@ -441,19 +470,7 @@ const finishExam = useCallback(
     console.log("📤 finish payload:", payload);
 
     try {
-      const endpoint =
-        variant === "homework"
-          ? "/api/student/finish-homework-math-reasoning"
-          : "/api/student/finish-exam";
-
-      const res = await fetch(
-        `${API_BASE}${endpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }
-      );
+      const res = await submitExam(studentId, finishUrl, payload);
 
       if (!res.ok) {
         console.error("❌ finish failed");
@@ -469,7 +486,7 @@ const finishExam = useCallback(
       console.error("❌ finish error:", err);
     }
   },
-   [studentId, answers, variant, loadExamDates]
+   [studentId, answers, finishUrl, loadExamDates]
 );
 
 /* ============================================================

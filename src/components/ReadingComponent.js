@@ -1,6 +1,12 @@
   import React, { useEffect, useMemo, useState, useRef } from "react";
   import "./ExamPage_reading.css";
   import ReadingReview from "./ReadingReview";
+  import {
+    getSavedAnswers,
+    submitExam,
+    submitLeftoverAnswers,
+    useSavedAnswers
+  } from "../examDrafts";
 
 
 
@@ -20,6 +26,8 @@
     const startReadingHomework = async () => {
     try {
       const studentIdFromStorage = sessionStorage.getItem("student_id");
+
+      await submitLeftoverAnswers(studentId, finishUrl);
 
       const res = await fetch(
         `${API_BASE}/api/student/start-homework-reading`,
@@ -75,6 +83,8 @@
       setExam(examData.exam_json);
       setIndex(0);
       setQuestions(flatQuestions);
+      const saved = getSavedAnswers(studentId, finishUrl, flatQuestions);
+      if (saved) setAnswers(saved);
 
       setMode("exam");
       onExamStart?.();
@@ -413,6 +423,22 @@
 
     const [timeLeft, setTimeLeft] = useState(null);
 
+    const finishUrl =
+      variant === "homework"
+        ? `${API_BASE}/api/student/submit-homework-reading`
+        : `${API_BASE}/api/exams/submit-reading`;
+
+    // Answers are kept on this device until the server has them.
+    useSavedAnswers({
+      active: mode === "exam" && !finished && questions.length > 0,
+      studentId,
+      url: finishUrl,
+      body: { session_id: attemptId, answers },
+      answers,
+      questions,
+      timeLeft
+    });
+
     const [report, setReport] = useState(null);
     const normalizedReport = useMemo(() => {
       if (!report || !report.overall) return null;
@@ -563,6 +589,8 @@
     if (mode !== "loading") return;  // 🔥 CRITICAL GUARD
 
     const startReadingExam = async () => {
+      await submitLeftoverAnswers(studentId, finishUrl);
+
       const res = await fetch(
         `${API_BASE}/api/exams/start-reading`,
         {
@@ -621,6 +649,8 @@
       setExam(examData.exam_json);
       setIndex(0);
       setQuestions(flatQuestions);
+      const saved = getSavedAnswers(studentId, finishUrl, flatQuestions);
+      if (saved) setAnswers(saved);
 
       setMode("exam");   // ✅ ONLY SOURCE OF EXAM MODE
 
@@ -690,22 +720,10 @@
     if (finished) return;
 
     try {
-      const endpoint =
-        variant === "homework"
-          ? "/api/student/submit-homework-reading"
-          : "/api/exams/submit-reading";
-
-      const res = await fetch(
-        `${API_BASE}${endpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            session_id: attemptId,
-            answers
-          })
-        }
-      );
+      const res = await submitExam(studentId, finishUrl, {
+        session_id: attemptId,
+        answers
+      });
 
       if (!res.ok) {
         const errText = await res.text();
@@ -716,7 +734,12 @@
       const data = await res.json();
 
       // ✅ CHANGE 4B: hydrate report immediately
-      setReport(data.report);
+      if (data.report) {
+        setReport(data.report);
+      } else {
+        // An earlier try had already reached the server.
+        await loadReportBySession(attemptId);
+      }
 
       const dates = await loadExamDatesReading_v1();  // 🔥 refresh dropdown
       

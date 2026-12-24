@@ -11,6 +11,12 @@
         
   import "./ExamOptionStates_mr.css";
 import { fetchExplanation } from "../examExplanations";
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
   /* ============================================================
   MAIN COMPONENT
@@ -306,6 +312,22 @@ useEffect(() => {
     window.removeEventListener("beforeunload", handleBeforeUnload);
   };
 }, [mode]);
+  const finishUrl =
+    parentMode === "homework"
+      ? `${API_BASE}/api/student/finish-homework-oc-mathematical-reasoning`
+      : `${API_BASE}/api/student/finish-exam-oc-mathematical-reasoning`;
+
+  // Answers are kept on this device until the server has them.
+  useSavedAnswers({
+    active: mode === "exam" && questions.length > 0,
+    studentId,
+    url: finishUrl,
+    body: { student_id: studentId, answers },
+    answers,
+    questions,
+    timeLeft
+  });
+
   /* ============================================================
     START / RESUME EXAM (SINGLE SOURCE OF TRUTH)
   ============================================================ */
@@ -328,6 +350,8 @@ useEffect(() => {
         parentMode === "homework"
           ? "/api/student/start-homework-oc-mathematical-reasoning"
           : "/api/student/start-exam-oc-mathematical-reasoning";
+
+      await submitLeftoverAnswers(studentId, finishUrl);
 
       const body = {
         student_id: studentId
@@ -375,6 +399,8 @@ useEffect(() => {
 
       setQuestions(normalizedQuestions);
       setTimeLeft(data.remaining_time);
+      const saved = getSavedAnswers(studentId, finishUrl, normalizedQuestions);
+      if (saved) setAnswers(saved);
       setMode("exam");
       onExamStart?.();
 
@@ -430,17 +456,7 @@ useEffect(() => {
       console.log("📤 finish-exam payload:", payload);
 
       try {
-        const endpoint =
-          parentMode === "homework"
-            ? "/api/student/finish-homework-oc-mathematical-reasoning"
-            : "/api/student/finish-exam-oc-mathematical-reasoning";
-
-        
-        const res = await fetch(`${API_BASE}${endpoint}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const res = await submitExam(studentId, finishUrl, payload);
 
         const data = await res.json();
 
@@ -458,7 +474,7 @@ useEffect(() => {
         console.error("❌ finish-exam error:", err);
       }
     },
-    [studentId, answers]
+    [studentId, answers, finishUrl]
   );
 
   /* ============================================================

@@ -12,6 +12,12 @@ import NaplanReadingReport from "./NaplanReadingReport";
 import NaplanReadingReview from "./NaplanReadingReview";
 import { fetchExplanation, naplanReadingRequest } from "../examExplanations";
 import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
+import {
   countGaps,
   extractOptions,
   gapAnswers,
@@ -396,6 +402,22 @@ if (questionType === 5) {
   }
 
 }, [studentId, parentMode, mode]);
+  const finishUrl =
+    parentMode === "homework"
+      ? `${API_BASE}/api/student/finish-homework-exam/naplan-reading`
+      : `${API_BASE}/api/student/finish-exam/naplan-reading`;
+
+  // Answers are kept on this device until the server has them.
+  useSavedAnswers({
+    active: mode === "exam" && questions.length > 0,
+    studentId,
+    url: finishUrl,
+    body: { student_id: studentId, answers },
+    answers,
+    questions,
+    timeLeft
+  });
+
   /* ============================================================
      START / RESUME EXAM
   ============================================================ */
@@ -419,6 +441,8 @@ if (questionType === 5) {
         ? `${API_BASE}/api/student/start-homework-exam/naplan-reading`
         : `${API_BASE}/api/student/start-exam/naplan-reading`;
 
+    await submitLeftoverAnswers(studentId, finishUrl);
+
     const res = await fetch(
       startUrl,
       {
@@ -436,20 +460,6 @@ if (questionType === 5) {
 
     const data =
       await res.json();
-        data.questions.forEach(q => {
-        const block = q.exam_bundle?.question_blocks?.find(
-          b =>
-            b.type === "extract_matching" ||
-            b.extracts
-        );
-
-        if (block) {
-          console.log(
-            "FOUND EXTRACT BLOCK",
-            block
-          );
-        }
-      });
 
     if (
       data.completed === true
@@ -471,25 +481,11 @@ if (questionType === 5) {
       data.remaining_time
     );
 
-    if (
-      data.is_resumed === true &&
-      data.answers
-    ) {
-      setAnswers(
-        data.answers
-      );
-
+    const saved = getSavedAnswers(studentId, finishUrl, data.questions || []);
+    if (saved) {
+      setAnswers(saved);
       setVisited(
-        Object.fromEntries(
-          Object.keys(
-            data.answers
-          ).map(
-            (qid) => [
-              qid,
-              true
-            ]
-          )
-        )
+        Object.fromEntries(Object.keys(saved).map((qid) => [qid, true]))
       );
     }
 
@@ -641,26 +637,7 @@ startExam();
     hasSubmittedRef.current =
       true;
 
-    const finishUrl =
-      parentMode === "homework"
-        ? `${API_BASE}/api/student/finish-homework-exam/naplan-reading`
-        : `${API_BASE}/api/student/finish-exam/naplan-reading`;
-
-    await fetch(
-      finishUrl,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            "application/json"
-        },
-        body: JSON.stringify({
-          student_id:
-            studentId,
-          answers
-        })
-      }
-    );
+    await submitExam(studentId, finishUrl, { student_id: studentId, answers });
 
     await loadReport();
 
@@ -671,10 +648,9 @@ startExam();
     onExamFinish?.();
   },
   [
-    API_BASE,
     studentId,
     answers,
-    parentMode,
+    finishUrl,
     loadReport,
     onExamFinish
   ]

@@ -9,6 +9,12 @@ import styles from "./ExamPageThinkingSkills.module.css";
 
 import OcThinkingSkillsReview from "./OcThinkingSkillsReview";
 import { fetchExplanation } from "../examExplanations";
+import {
+  getSavedAnswers,
+  submitExam,
+  submitLeftoverAnswers,
+  useSavedAnswers
+} from "../examDrafts";
 
 /* ============================================================
  MAIN COMPONENT
@@ -382,6 +388,22 @@ useEffect(() => {
 }, [mode, currentIndex, showConfirmFinish]);
 
  // 🔑 only what actually matters
+const finishUrl =
+  parentMode === "homework"
+    ? `${API_BASE}/api/student/submit-homework-oc-thinking-skills`
+    : `${API_BASE}/api/student/finish-exam/oc-thinking-skills`;
+
+// Answers are kept on this device until the server has them.
+useSavedAnswers({
+  active: mode === "exam" && questions.length > 0,
+  studentId,
+  url: finishUrl,
+  body: { student_id: studentId, answers },
+  answers,
+  questions,
+  timeLeft
+});
+
 /* ============================================================
    START / RESUME EXAM (SINGLE SOURCE OF TRUTH)
 ============================================================ */
@@ -396,6 +418,8 @@ useEffect(() => {
   setMode("exam");
 
   const startExam = async () => {
+    await submitLeftoverAnswers(studentId, finishUrl);
+
     const res = await fetch(
       `${API_BASE}/api/student/start-exam-oc-thinking-skills`,
       {
@@ -422,6 +446,8 @@ useEffect(() => {
 
     setQuestions(data.questions || []);
     setTimeLeft(data.remaining_time);
+    const saved = getSavedAnswers(studentId, finishUrl, data.questions || []);
+    if (saved) setAnswers(saved);
     onExamStart?.();
   };
 
@@ -438,6 +464,8 @@ useEffect(() => {
   setMode("exam"); // reuse same UI
 
   const startHomework = async () => {
+  await submitLeftoverAnswers(studentId, finishUrl);
+
   const res = await fetch(
     `${API_BASE}/api/student/start-homework-oc-thinking-skills`,
     {
@@ -459,6 +487,8 @@ useEffect(() => {
 
   setQuestions(data.questions || []);
   setTimeLeft(data.remaining_time);
+  const saved = getSavedAnswers(studentId, finishUrl, data.questions || []);
+  if (saved) setAnswers(saved);
   onExamStart?.();
 };
 
@@ -483,16 +513,7 @@ async (reason = "submitted") => {
   };
 
   try {
-    const endpoint =
-      parentMode === "homework"
-        ? "/api/student/submit-homework-oc-thinking-skills"
-        : "/api/student/finish-exam/oc-thinking-skills";
-
-    await fetch(`${API_BASE}${endpoint}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+    await submitExam(studentId, finishUrl, payload);
 
     await loadReport();
 
@@ -503,7 +524,7 @@ async (reason = "submitted") => {
     console.error("❌ finish-exam error:", err);
   }
 },
-[studentId, answers, loadReport, onExamFinish]
+[studentId, answers, finishUrl, loadReport, onExamFinish]
 );
 
 /* ============================================================
