@@ -22,7 +22,8 @@ import Foundational_dashboard from "./components/Foundational_dashboard";
 import NaplanDashboard from "./components/NaplanDashboard";
 import ExamSubmitNotice from "./components/ExamSubmitNotice";
 import { saveAccessToken } from "./authToken";
-import { listenForPortalLogin, staffSession } from "./portalLogin";
+import OpeningScreen from "./OpeningScreen";
+import { usePortalLogin, staffSession } from "./portalLogin";
 
 
 // --- Login Page ---
@@ -93,7 +94,7 @@ const handleLogin = async (e) => {
   }
 };
 */
-// Remembers who logged in and opens their page.
+// Remembers who logged in and opens their page. Returns whether there is one.
 const finishLogin = (data) => {
 
   // =========================
@@ -133,7 +134,7 @@ const finishLogin = (data) => {
 
     navigate("/AdminPanel");
 
-    return;
+    return true;
 
   }
 
@@ -154,7 +155,7 @@ const finishLogin = (data) => {
 
     navigate("/AdminPanel");
 
-    return;
+    return true;
 
   }
 
@@ -212,7 +213,7 @@ const finishLogin = (data) => {
 
     }
 
-    return;
+    return true;
 
   }
 
@@ -224,23 +225,22 @@ const finishLogin = (data) => {
     "Unknown user type"
   );
 
+  return false;
+
 };
 
 // Staff who open this site from the Gem AI portal are logged in without a form.
-useEffect(
-  () =>
-    listenForPortalLogin(async (token) => {
-      try {
-        const data = await staffSession(server, token);
-        if (!data) return;
-        saveAccessToken(data.access_token);
-        finishLogin(data);
-      } catch (err) {
-        console.error("Portal login failed:", err);
-      }
-    }),
-  [] // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens
-);
+const isOpening = usePortalLogin(async (token) => {
+  try {
+    const data = await staffSession(server, token);
+    if (!data) return false;
+    saveAccessToken(data.access_token);
+    return finishLogin(data);
+  } catch (err) {
+    console.error("Portal login failed:", err);
+    return false;
+  }
+});
 
 const handleLogin = async (e) => {
 
@@ -324,6 +324,8 @@ const handleLogin = async (e) => {
 
 };
 
+
+  if (isOpening) return <OpeningScreen>Opening the exam site…</OpeningScreen>;
 
   return (
     <div style={styles.container}>
