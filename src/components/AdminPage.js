@@ -1,5 +1,6 @@
   import React, { useState, useEffect } from "react";
   import { useNavigate } from "react-router-dom";
+  import { logout } from "../logout";
   import DeleteUserExamAttempt from "./DeleteUserExamAttempt"; 
   import ManageClassYears from "./ManageClassYears";
 
@@ -361,6 +362,9 @@ const tabs = allTabs.filter((tab) => {
     ============================ */
     return (
     <div className="dashboard-container">
+      <button className="admin-logout" onClick={logout}>
+        Logout
+      </button>
       <h1 className="dashboard-title">Admin Dashboard </h1>
   
       {/* ---------- Tabs ---------- */}

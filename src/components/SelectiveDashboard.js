@@ -10,6 +10,7 @@ import ExamPageWriting from "./ExamPageWriting";
 
 import WelcomeScreen from "./WelcomeScreen";
 import InstructionsScreen from "./InstructionsScreen";
+import { logout } from "../logout";
 
 /*
   SUBJECT CONFIG
@@ -88,10 +89,6 @@ const SelectiveDashboard = () => {
 }, [studentId]);
   
   const ActiveComponent = activeSubject?.component;
-  const handleLogout = () => {
-    sessionStorage.clear();
-    window.location.assign("/");
-  };
   const handleSubjectSelect = (subject) => {
   if (examInProgress) {
     alert("Please submit your current exam before switching subjects.");
@@ -165,7 +162,7 @@ useEffect(() => {
     <div className="subject-selection-card">
       <button
         className="logout-button"
-        onClick={handleLogout}
+        onClick={logout}
       >
         Logout
       </button>
@@ -217,13 +214,6 @@ useEffect(() => {
         >
           Homework
         </button>
-        <button
-          className="logout-button"
-          onClick={handleLogout}
-        >
-          Logout
-        </button>
-
       </div>
     </div>
   </div>
