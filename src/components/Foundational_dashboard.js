@@ -7,6 +7,7 @@ import ExamPageFoundational from "./ExamPageFoundational";
 // SCREENS
 import WelcomeScreen from "./WelcomeScreen";
 import InstructionsScreen from "./InstructionsScreen";
+import { logout } from "../logout";
 
 const FoundationalDashboard = () => {
   const [examPhase, setExamPhase] = useState("selection");
@@ -28,7 +29,11 @@ const FoundationalDashboard = () => {
           />
 
           <div className="subject-selection-card">
-            <h1 className="dashboard-title">
+            <button className="logout-button" onClick={logout}>
+              Logout
+            </button>
+
+            <h1 className="dashboard-title" style={{ marginTop: "45px" }}>
               Foundational Practice Test
             </h1>
             <div className="title-divider" />

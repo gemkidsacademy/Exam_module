@@ -11,6 +11,7 @@ import NaplanWriting from "./NaplanWriting";
 // SHARED SCREENS
 import WelcomeScreen from "./WelcomeScreen";
 import InstructionsScreen_naplan from "./InstructionsScreen_naplan";
+import { logout } from "../logout";
 const API_BASE = process.env.REACT_APP_API_URL;
 
 
@@ -91,10 +92,6 @@ const NaplanDashboard = () => {
   }, [studentId]);
 
   const ActiveComponent = activeSubject?.component;
-  const handleLogout = () => {
-    sessionStorage.clear();
-    window.location.assign("/");
-  };
   
   useEffect(() => {
   if (examPhase !== "selection") return;
@@ -159,7 +156,7 @@ const NaplanDashboard = () => {
 
           <button
             className="logout-button"
-            onClick={handleLogout}
+            onClick={logout}
           >
             Logout
           </button>

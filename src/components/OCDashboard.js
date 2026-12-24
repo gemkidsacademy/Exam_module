@@ -11,6 +11,7 @@ import ExamPageOCwriting from "./ExamPageOCwriting";
 
 import WelcomeScreenOC from "./WelcomeScreenOC";
 import InstructionsScreenOC from "./InstructionsScreenOC";
+import { logout } from "../logout";
 
 /*
   SUBJECT CONFIG (OC)
@@ -60,13 +61,6 @@ const OCDashboard = () => {
     setExamPhase("mode_selection");
   };
   const ActiveComponent = activeSubject?.component;
-  const handleLogout = () => {
-  // Clear student session data
-    sessionStorage.clear();
-
-    // Return to login page
-    window.location.assign("/");
-  };
 
   const handleSubjectSelect = (subject) => {
   if (examInProgress) {
@@ -201,7 +195,7 @@ useEffect(() => {
             </button>
             <button
               className="logout-button"
-              onClick={handleLogout}
+              onClick={logout}
             >
               Logout
             </button>
