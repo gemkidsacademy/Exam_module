@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./CumulativeReport_new.css";
 import { centreDateOnly, formatCentreDate } from "../centreDates";
+import { essayPercent } from "../essayMarks";
 
 export default function CumulativeReport_new({
   studentId,
@@ -259,13 +260,11 @@ function SimpleLineChart({ attempts = [], exam }) {
   const width = 800;
   const height = 220;
   const padding = 50;
-  const maxY = exam === "writing" ? 25 : 100;
-  const gridValues =
-  exam === "writing"
-    ? [15, 17, 20, 22, 25]
-    : [20, 40, 60, 80, 100];
+  const maxY = 100;
+  const gridValues = [20, 40, 60, 80, 100];
 
   const scores = safeAttempts.map((a) => {
+  if (exam === "writing") return essayPercent(a.score, a);
   if (typeof a === "object") return Number(a.score ?? 0);
   return Number(a ?? 0);
 });
@@ -327,7 +326,7 @@ function SimpleLineChart({ attempts = [], exam }) {
       >
         {
             exam === "writing"
-              ? "Writing Score (0–25)"
+              ? "Writing Score (%)"
               : exam === "mathematical_reasoning"
               ? "Mathematical Reasoning Score (%)"
               : exam === "reading"

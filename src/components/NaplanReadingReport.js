@@ -1,5 +1,6 @@
 import React from "react";
 import "./NaplanReadingReport.css";
+import { accuracyPercent, scorePercent, weakestFirst } from "../examScores";
 
 function NaplanReadingReport({
   report,
@@ -70,9 +71,7 @@ function NaplanReadingReport({
             {/* Donut */}
             <div className="donut">
               <span>
-                {overall.attempted
-                  ? ((overall.correct / overall.total_questions) * 100).toFixed(2)
-                  : "0.00"}
+                {scorePercent(overall)}
                 %
               </span>
             </div>
@@ -102,9 +101,7 @@ function NaplanReadingReport({
               <div className="score-row">
                 <span>Accuracy</span>
                 <strong>
-                  {overall.attempted > 0
-                    ? ((overall.correct / overall.attempted) * 100).toFixed(2)
-                    : 0}
+                  {accuracyPercent(overall)}
                   %
                 </strong>
               </div>
@@ -220,7 +217,7 @@ function NaplanReadingReport({
             🎉 Great work! No major weak areas detected.
           </p>
         ) : (
-          improvement_areas.map((area, idx) => (
+          weakestFirst(improvement_areas, topic_wise_performance).map((area, idx) => (
             <div
               key={idx}
               className="improvement-row"
@@ -247,7 +244,7 @@ function NaplanReadingReport({
                   fontWeight: "600"
                 }}
               >
-                {area.accuracy_percent ?? 0}%
+                {area.score}%
               </span>
 
               <div
@@ -259,7 +256,7 @@ function NaplanReadingReport({
                 <div
                   className="progress-fill"
                   style={{
-                    width: `${area.accuracy_percent ?? 0}%`
+                    width: `${area.score}%`
                   }}
                 />
               </div>

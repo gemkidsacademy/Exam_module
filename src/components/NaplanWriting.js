@@ -2,6 +2,13 @@
   import { useEditor, EditorContent } from "@tiptap/react";
   import StarterKit from "@tiptap/starter-kit";
   import { useNavigate } from "react-router-dom";
+  import {
+  essayCategories,
+  essayMark,
+  essayMaximum,
+  essayPercent,
+  hasOfficialCriteria
+} from "../essayMarks";
   import { TextStyle } from "@tiptap/extension-text-style";
   import {
   Bold,
@@ -58,6 +65,17 @@
   const clamp = (value, min, max) =>
     Math.min(Math.max(value, min), max);
 
+  function EssayComments({ comments }) {
+  if (comments.length === 0) return <p className="na-text">N/A</p>;
+  return (
+    <ul>
+      {comments.map((comment, index) => (
+        <li key={index}>{comment}</li>
+      ))}
+    </ul>
+  );
+}
+
   export default function NaplanWriting({
   studentId,
   mode: parentMode,
@@ -91,14 +109,6 @@
         };
       },
     });
-
-    const CATEGORY_LABELS = {
-      audience_purpose_form: "Audience, Purpose & Form",
-      ideas_content: "Ideas & Content",
-      structure_organisation: "Structure & Organisation",
-      language_vocabulary: "Language & Vocabulary",
-      grammar_spelling_punctuation: "Grammar, Spelling & Punctuation"
-    };
 
     const [timeLeft, setTimeLeft] = useState(0);
     
@@ -740,13 +750,15 @@
             hour: "2-digit",
             minute: "2-digit",
             hour12: true
-          })} — Score: {item.score}
+          })} — Score: {essayMark(item.score, item)}
         </option>
       ))}
     </select>
 
     <p>
-      <strong>Naplan Readiness:</strong>{" "}
+      <strong>
+        {hasOfficialCriteria(evalData) ? "NAPLAN level (a guide only):" : "Naplan Readiness:"}
+      </strong>{" "}
       <span className="status">
         {result.selective_readiness_band}
       </span>
@@ -777,18 +789,20 @@
     </div>
 
     <p className="scale-note">
-      Scoring is based on Naplan criteria (25 marks total).
+      {hasOfficialCriteria(evalData)
+        ? `Marked with the 10 official NAPLAN criteria for ${evalData.text_type} writing (${essayMaximum(evalData)} marks total).`
+        : "Scoring is based on Naplan criteria (25 marks total)."}
     </p>
 
     <div className="score-bar">
       <span>
-        Writing Score: {result.score} / 25
+        Writing Score: {essayMark(result.score, evalData)}
       </span>
 
       <div className="score-progress">
         <div
           className="score-progress-fill"
-          style={{ width: `${(result.score / 25) * 100}%` }}
+          style={{ width: `${essayPercent(result.score, evalData)}%` }}
         />
       </div>
     </div>
@@ -817,28 +831,21 @@
       <div className="ai-report">
         <h2>Category Evaluation</h2>
 
-        {evalData?.categories &&
-          Object.entries(evalData.categories).map(([key, data]) => (
-            <section key={key}>
-              <h3>{CATEGORY_LABELS[key]}</h3>
+        {essayCategories(evalData).map((category) => (
+          <section key={category.key}>
+            <h3>{category.label}</h3>
 
-              <p>{data.score} / 5</p>
+            <p>{category.mark}</p>
 
-              <p className="section-label">Strengths</p>
+            <p className="section-label">Strengths</p>
 
-              <p className="section-label">Improvements Needed</p>
+            <EssayComments comments={category.strengths} />
 
-              {data.improvements && data.improvements.length > 0 ? (
-                <ul>
-                  {data.improvements.map((i, idx) => (
-                    <li key={idx}>{i}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="na-text">N/A</p>
-              )}
-            </section>
-          ))}
+            <p className="section-label">Improvements Needed</p>
+
+            <EssayComments comments={category.improvements} />
+          </section>
+        ))}
 
         <h2>Teacher Feedback</h2>
         <p>{evalData.teacher_feedback}</p>

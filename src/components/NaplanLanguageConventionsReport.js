@@ -1,5 +1,6 @@
 import React from "react";
 import "./ExamPage.css";
+import { accuracyPercent, weakestFirst } from "../examScores";
 
 function NaplanLanguageConventionsReport({
   report,
@@ -164,7 +165,7 @@ function NaplanLanguageConventionsReport({
             </p>
             <p>
               Accuracy:{" "}
-              {overall.score_percent}%
+              {accuracyPercent(overall)}%
             </p>
           </div>
         </div>
@@ -253,7 +254,7 @@ function NaplanLanguageConventionsReport({
         <div className="report-card">
           <h3>Improvement Areas</h3>
 
-          {improvement_areas.map(
+          {weakestFirst(improvement_areas, topic_wise_performance).map(
             (t) => (
               <div
                 key={t.topic}
@@ -265,13 +266,13 @@ function NaplanLanguageConventionsReport({
                   <div
                     className="bar-fill"
                     style={{
-                      width: `${t.accuracy_percent}%`
+                      width: `${t.score}%`
                     }}
                   />
                 </div>
 
                 <span>
-                  {t.accuracy_percent}%
+                  {t.score}%
                 </span>
 
                 {t.limited_data && (

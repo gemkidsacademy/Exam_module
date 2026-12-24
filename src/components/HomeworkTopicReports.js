@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./HomeworkTopicReports.css";
 import StudentCurrentExamReport from "./StudentCurrentExamReport";
 import CumulativeReport from "./CumulativeReport";
+import { essayMark } from "../essayMarks";
 import { formatCentreDate } from "../centreDates";
 
 const HomeworkTopicReports = ({ centerCode }) => {
@@ -1351,7 +1352,7 @@ const handleGenerate = async () => {
                       color: "#1e293b",
                     }}
                   >
-                    {student.writing_score} / 25
+                    {essayMark(student.writing_score, student)}
                   </td>
 
                   <td

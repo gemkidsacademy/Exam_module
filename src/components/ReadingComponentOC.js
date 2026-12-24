@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import "./ExamPage_reading.css";   
+import { accuracyPercent, scorePercent, weakestFirst } from "../examScores";
 import ReadingReviewOC from "./ReadingReviewOC";   
 import {
   getSavedAnswers,
@@ -347,12 +348,16 @@ useEffect(() => {
         correct: report.overall.correct,
         incorrect: report.overall.incorrect,
         not_attempted: report.overall.not_attempted,
-        accuracy: report.overall.accuracy,
-        score: report.overall.score,
+        accuracy: accuracyPercent(report.overall),
+        score: scorePercent(report.overall),
         result: report.overall.result,   // ✅ PASS / FAIL
         has_sufficient_data: report.has_sufficient_data,
-        topics: report.topics || [],
-        improvement_order: report.improvement_order || []
+        topics: (report.topics || []).map((t) => ({
+          ...t,
+          accuracy: accuracyPercent(t),
+          score: scorePercent(t)
+        })),
+        improvement_order: weakestFirst(report.topics, report.topics).map((t) => t.topic)
       };
     }, [report]);
 
@@ -986,11 +991,11 @@ const handleNext = () => {
               <div className="bar">
                 <div
                   className="fill blue"
-                  style={{ width: `${t.accuracy}%` }}
+                  style={{ width: `${t.score}%` }}
                 />
               </div>
 
-              <span>{t.accuracy}%</span>
+              <span>{t.score}%</span>
 
               <small>
                 Attempted: {t.attempted} | Correct: {t.correct} | Incorrect:{" "}
@@ -1024,12 +1029,12 @@ const handleNext = () => {
                   <div className="bar">
                     <div
                       className="fill red"
-                      style={{ width: `${t.accuracy}%` }}
+                      style={{ width: `${t.score}%` }}
                     />
                   </div>
 
                   <small>
-                    Accuracy: {t.accuracy}% · Attempted: {t.attempted}/{t.total}
+                    Score: {t.score}% · Accuracy: {t.accuracy}% · Attempted: {t.attempted}/{t.total}
                   </small>
                 </div>
               );

@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import "./StudentCurrentExamReport.css";
 import { formatCentreDate } from "../centreDates";
+import { essayCategories, essayMark, hasOfficialCriteria } from "../essayMarks";
 
 const COLORS = ["#22c55e", "#ef4444", "#94a3b8"];
 
@@ -31,6 +32,12 @@ export default function StudentCurrentExamReport({
   } = data;
 
   const isWriting = String(exam).toLowerCase() === "writing";
+
+  // The exam report sends the marks as "correct", the homework report as "score".
+  const writingMark =
+    isWriting && summary
+      ? essayMark(summary.correct || summary.score, evaluation)
+      : "";
 
   const accuracyPie = summary
     ? [
@@ -56,13 +63,13 @@ export default function StudentCurrentExamReport({
       ============================ */}
       {summary && (
         <section className="card">
-          <h3>Overall Accuracy & Result</h3>
+          <h3>Overall Score & Result</h3>
 
           <div className="summary-grid">
             <div>
               {isWriting ? (
                 <>
-                  <p><strong>Writing Score:</strong> {summary.score}/25</p>
+                  <p><strong>Writing Score:</strong> {writingMark}</p>
                   <p><strong>Score Percentage:</strong> {summary.accuracy}%</p>
                   <p><strong>Result:</strong> {summary.result}</p>
                 </>
@@ -113,9 +120,9 @@ export default function StudentCurrentExamReport({
                     width: `${summary.accuracy}%`,
                     height: "100%",
                     backgroundColor:
-                      summary.score >= 85
+                      summary.accuracy >= 85
                         ? "#22c55e"
-                        : summary.score >= 70
+                        : summary.accuracy >= 70
                         ? "#f59e0b"
                         : "#ef4444",
                     transition: "width 0.4s ease"
@@ -124,7 +131,7 @@ export default function StudentCurrentExamReport({
               </div>
           
               <div style={{ marginTop: "6px", fontWeight: "600" }}>
-                Writing score: {summary.score}/25 ({summary.accuracy}%)
+                Writing score: {writingMark} ({summary.accuracy}%)
               </div>
             </div>
           )}
@@ -147,9 +154,24 @@ export default function StudentCurrentExamReport({
           </p>
 
           <div className="writing-band">
-            <strong>Selective Readiness:</strong>{" "}
+            <strong>
+              {hasOfficialCriteria(evaluation) ? "NAPLAN level (a guide only):" : "Selective Readiness:"}
+            </strong>{" "}
             {evaluation.selective_readiness_band}
           </div>
+
+          {hasOfficialCriteria(evaluation) && (
+            <>
+              <h3>Marks for the 10 NAPLAN Criteria</h3>
+              <ul>
+                {essayCategories(evaluation).map((category) => (
+                  <li key={category.key}>
+                    {category.label}: {category.mark}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 
@@ -188,7 +210,7 @@ export default function StudentCurrentExamReport({
                   style={{ width: `${100 - area.weakness}%` }}
                 />
               </div>
-              <span>{100 - area.weakness}%</span>
+              <span>{Math.round(100 - area.weakness)}%</span>
             </div>
           ))}
 

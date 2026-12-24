@@ -6,6 +6,7 @@ useRef,
 useCallback
 } from "react";
 import "./ExamPage.css";
+import { accuracyPercent, weakestFirst } from "../examScores";
 import styles from "./ExamPageThinkingSkills.module.css";
 
 import ThinkingSkillsReview from "./ThinkingSkillsReview";
@@ -1284,7 +1285,7 @@ return (
         <p>Correct: {overall.correct}</p>
         <p>Incorrect: {overall.incorrect}</p>
         <p>Not Attempted: {overall.not_attempted}</p>
-        <p>Accuracy: {overall.score_percent}%</p>
+        <p>Accuracy: {accuracyPercent(overall)}%</p>
       </div>
     </div>
 
@@ -1332,18 +1333,18 @@ return (
       <div className="report-card">
         <h3>Improvement Areas</h3>
 
-        {improvement_areas.map(t => (
+        {weakestFirst(improvement_areas, topic_wise_performance).map(t => (
           <div key={t.topic} className="topic-bar">
             <span>{t.topic}</span>
 
             <div className="bar">
               <div
                 className="bar-fill"
-                style={{ width: `${t.accuracy_percent}%` }}
+                style={{ width: `${t.score}%` }}
               />
             </div>
 
-            <span>{t.accuracy_percent}%</span>
+            <span>{t.score}%</span>
 
             {t.limited_data && (
               <small className="warning">Limited data</small>

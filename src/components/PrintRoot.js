@@ -303,9 +303,7 @@ function renderAcademicSection(
 ) {
   const percent = getPercent(data);
 
-  const scoreText = isWriting
-    ? `Score: ${percent}%`
-    : `Accuracy: ${percent}%`;
+  const scoreText = `Score: ${percent}%`;
 
   return (
     <section className="pdf-section-card">
