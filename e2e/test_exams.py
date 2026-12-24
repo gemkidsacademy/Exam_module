@@ -260,3 +260,42 @@ def test_logging_out(page, site, program):
     expect(page.get_by_placeholder("Password")).to_be_visible()
     page.goto(site + HOME[program])
     expect(page.get_by_placeholder("Password")).to_be_visible()
+
+
+OFFICIAL_MARKS = {
+    "text_type": "narrative", "overall_score": 24, "max_score": 47,
+    "selective_readiness_band": "Strong", "teacher_feedback": "A lively story.",
+    "categories": {
+        "audience": {"label": "Audience", "score": 4, "max_score": 6,
+                     "strengths": ["A strong opening."], "improvements": ["Slow down."]},
+        "spelling": {"label": "Spelling", "score": 5, "max_score": 6,
+                     "strengths": ["Hard words are right."], "improvements": []}}}
+EARLIER_MARKS = {
+    "overall_score": 20, "selective_readiness_band": "Ready", "teacher_feedback": "Good.",
+    "categories": {"ideas_content": {"score": 4, "strengths": ["Clear."], "improvements": []}}}
+
+
+@pytest.mark.parametrize("program,subject,homework", [
+    pytest.param("naplan", "Writing", homework, id="homework" if homework else "exam")
+    for homework in (False, True)])
+@pytest.mark.parametrize("evaluation,shown", [
+    pytest.param(OFFICIAL_MARKS, [
+        "Writing Score: 24 / 47", "NAPLAN level", "10 official NAPLAN criteria", "4 / 6", "A strong opening.",
+        "Slow down."], id="official criteria"),
+    pytest.param(EARLIER_MARKS, [
+        "Writing Score: 20 / 25", "Naplan Readiness", "Ideas & Content", "4 / 5"], id="earlier essay")])
+def test_a_marked_naplan_essay_shows_its_own_criteria(sitting, evaluation, shown):
+    result = {"score": evaluation["overall_score"], "attempt_id": 1, "evaluation": evaluation,
+              "selective_readiness_band": evaluation["selective_readiness_band"],
+              "max_score": evaluation.get("max_score", 25), "advisory": ""}
+    page = sitting.page
+    page.route(re.compile("writing/submit|submit-homework-writing"),
+               lambda route: route.fulfill(json={"message": "Submitted"}))
+    page.route(re.compile("writing/result|homework-writing-report"),
+               lambda route: route.fulfill(json=result))
+    page.route(re.compile("history-by-attempt"),
+               lambda route: route.fulfill(json=[{**result, "date": "24 Dec 2026"}]))
+    sitting.answer()
+    sitting.hand_in()
+    for text in shown:
+        expect(page.get_by_text(text).first).to_be_visible()

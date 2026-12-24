@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./StudentExamReports.css";
+import { essayMark } from "../essayMarks";
 import {
   BarChart,
   Bar,
@@ -31,7 +32,13 @@ const READINESS_SCORE_MAP = {
   // Writing-specific
   "Very Competitive": 90,
   "Competitive": 75,
-  "Needs Improvement": 45
+  "Needs Improvement": 45,
+
+  // NAPLAN writing levels
+  "Exceeding": 95,
+  "Strong": 70,
+  "Developing": 45,
+  "Needs additional support": 20
 };
 
 const SECTION_GRADE_MAP = {
@@ -328,7 +335,7 @@ export default function StudentExamReports({
                   <strong>
                     Writing Score:
                   </strong>{" "}
-                  {report.overall_score} / 25
+                  {essayMark(report.overall_score, report)}
                 </p>
               )}
 

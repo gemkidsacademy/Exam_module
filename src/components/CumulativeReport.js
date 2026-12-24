@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import "./CumulativeReport.css";
 import { formatCentreDate } from "../centreDates";
+import { essayMark, essayPercent } from "../essayMarks";
 
 /**
  * CumulativeReport
@@ -25,7 +26,7 @@ export default function CumulativeReport({ data }) {
   } = data;
 
   const topicLabel = topic?.label ?? "Unknown topic";
-  const isWriting = exam?.toLowerCase() === "writing";
+  const isWriting = ["writing", "naplan_writing"].includes(exam?.toLowerCase());
 
   if (attempts.length === 0) {
     return (
@@ -39,13 +40,30 @@ export default function CumulativeReport({ data }) {
 
   const latestAttempt = attempts[attempts.length - 1];
 
-  const bestScore = Math.max(
-    ...attempts.map((attempt) => Number(attempt.score) || 0)
+  // Essays can be out of different totals, so they are compared as percentages.
+  const percentOf = (attempt) =>
+    isWriting ? essayPercent(attempt.score, attempt) : Number(attempt.score) || 0;
+  const bestAttempt = attempts.reduce((best, attempt) =>
+    percentOf(attempt) > percentOf(best) ? attempt : best
   );
+  const bestScore = percentOf(bestAttempt);
+  const scoreChange = isWriting ? summary?.accuracy_change : summary?.score_change;
 
-  const narrative = buildProgressNarrative(summary, attempts.length);
+  const narrative = buildProgressNarrative(
+    summary && {
+      ...summary,
+      first_attempt_score: isWriting
+        ? summary.first_attempt_accuracy
+        : summary.first_attempt_score,
+      latest_attempt_score: isWriting
+        ? summary.latest_attempt_accuracy
+        : summary.latest_attempt_score,
+      score_change: scoreChange,
+    },
+    attempts.length
+  );
   const insight = buildInsight(summary, attempts);
-  const performance = getPerformanceLabel(latestAttempt?.score);
+  const performance = getPerformanceLabel(percentOf(latestAttempt));
 
   return (
     <div className="cumulative-report">
@@ -82,7 +100,7 @@ export default function CumulativeReport({ data }) {
             label="Latest Score"
             value={
               isWriting
-                ? `${summary.latest_attempt_score} / 25`
+                ? essayMark(summary.latest_attempt_score, latestAttempt)
                 : `${summary.latest_attempt_score}%`
             }
             secondary={
@@ -100,7 +118,7 @@ export default function CumulativeReport({ data }) {
             label="Starting Score"
             value={
               isWriting
-                ? `${summary.first_attempt_score} / 25`
+                ? essayMark(summary.first_attempt_score, attempts[0])
                 : `${summary.first_attempt_score}%`
             }
             secondary={
@@ -116,12 +134,8 @@ export default function CumulativeReport({ data }) {
           <KpiCard
             type="improvement"
             label="Improvement"
-            value={
-              isWriting
-                ? `${summary.score_change > 0 ? "+" : ""}${summary.score_change}`
-                : `${summary.score_change > 0 ? "+" : ""}${summary.score_change}%`
-            }
-            secondary={isWriting ? "Points" : "Percentage Points"}
+            value={`${scoreChange > 0 ? "+" : ""}${scoreChange}%`}
+            secondary="Percentage Points"
             badge={capitalize(summary.trend)}
           />
 
@@ -214,7 +228,7 @@ export default function CumulativeReport({ data }) {
               label="Start Score"
               value={
                 isWriting
-                  ? `${summary.first_attempt_score} / 25`
+                  ? essayMark(summary.first_attempt_score, attempts[0])
                   : `${summary.first_attempt_score}%`
               }
               secondary={
@@ -230,7 +244,7 @@ export default function CumulativeReport({ data }) {
               label="Latest Score"
               value={
                 isWriting
-                  ? `${summary.latest_attempt_score} / 25`
+                  ? essayMark(summary.latest_attempt_score, latestAttempt)
                   : `${summary.latest_attempt_score}%`
               }
               secondary={
@@ -244,18 +258,16 @@ export default function CumulativeReport({ data }) {
 
             <Metric
               label="Score Change"
-              value={`${summary.score_change > 0 ? "+" : ""}${
-                summary.score_change
-              }${isWriting ? "" : "%"}`}
+              value={`${scoreChange > 0 ? "+" : ""}${scoreChange}%`}
               secondary="points"
-              positive={summary.score_change > 0}
+              positive={scoreChange > 0}
             />
 
             <Metric
               label="Best Score"
               value={
                 isWriting
-                  ? `${bestScore} / 25`
+                  ? essayMark(bestAttempt.score, bestAttempt)
                   : `${bestScore}%`
               }
             />
@@ -340,7 +352,7 @@ export default function CumulativeReport({ data }) {
               {attempts.map((attempt, index) => {
 
                 const performanceLabel = getPerformanceLabel(
-                  attempt.score
+                  percentOf(attempt)
                 );
 
                 return (
@@ -356,7 +368,7 @@ export default function CumulativeReport({ data }) {
                       <div className="score-cell">
                         <span>
                           {isWriting
-                            ? `${attempt.score} / 25`
+                            ? essayMark(attempt.score, attempt)
                             : `${attempt.score}%`}
                         </span>
 
@@ -661,7 +673,7 @@ function ProgressChart({ attempts, isWriting, chartMetric }) {
     }
 
     const score = Number(attempt.score) || 0;
-    return isWriting ? (score / 25) * 100 : score;
+    return isWriting ? essayPercent(score, attempt) : score;
   };
 
   const metricPoints = attempts
@@ -762,7 +774,7 @@ function ProgressChart({ attempts, isWriting, chartMetric }) {
                 className="chart-correct-label"
               >
                 {isWriting
-                  ? `(${attempt.score} / 25)`
+                  ? `(${essayMark(attempt.score, attempt)})`
                   : `(${attempt.correct_answers} / ${totalQuestions(attempt)})`}
               </text>
 
