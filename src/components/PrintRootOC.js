@@ -285,15 +285,11 @@ const weakestSubject = Object.keys(subjectScores).reduce((a, b) =>
   ) {
     const scoreText = `Score: ${data.score_percent || 0}%`;
 
-    const accuracyText = `Accuracy: ${data.score_percent || 0}%`;
-
     return (
       <section className="pdf-section-card">
         <h3 className="pdf-section-heading">{title}</h3>
 
-        {accuracyText && (
-          <p className="pdf-line">{accuracyText}</p>
-        )}
+        <p className="pdf-line">{scoreText}</p>
 
         <p className="pdf-line">
           Performance Level:{" "}

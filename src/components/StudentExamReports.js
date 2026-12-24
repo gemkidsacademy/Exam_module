@@ -360,7 +360,7 @@ export default function StudentExamReports({
               <p className="math-score">
                 <strong>
                   Overall Mathematical Reasoning
-                  Accuracy:
+                  Score:
                 </strong>{" "}
                 {report.overall_score}%
 
@@ -383,7 +383,7 @@ export default function StudentExamReports({
               <p className="thinking-score">
                 <strong>
                   Overall Thinking Skills
-                  Accuracy:
+                  Score:
                 </strong>{" "}
                 {report.overall_score}%
 

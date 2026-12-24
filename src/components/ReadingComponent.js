@@ -1,5 +1,6 @@
   import React, { useEffect, useMemo, useState, useRef } from "react";
   import "./ExamPage_reading.css";
+import { accuracyPercent, scorePercent } from "../examScores";
   import ReadingReview from "./ReadingReview";
   import {
     getSavedAnswers,
@@ -449,11 +450,15 @@
         correct: report.overall.correct,
         incorrect: report.overall.incorrect,
         not_attempted: report.overall.not_attempted,
-        accuracy: report.overall.accuracy,
+        accuracy: accuracyPercent(report.overall),
         coverage: report.overall.coverage,
-        score: report.overall.score,
+        score: scorePercent(report.overall),
         result: report.overall.result,
-        topics: report.topics || []
+        topics: (report.topics || []).map((t) => ({
+          ...t,
+          accuracy: accuracyPercent(t),
+          score: scorePercent(t)
+        }))
       };
     }, [report]);
 
@@ -1060,11 +1065,11 @@ const goToNextQuestion = () => {
               <div className="bar">
                 <div
                   className="fill blue"
-                  style={{ width: `${t.accuracy}%` }}
+                  style={{ width: `${t.score}%` }}
                 />
               </div>
 
-              <span>{t.accuracy}%</span>
+              <span>{t.score}%</span>
 
               <small>
                 Attempted: {t.attempted} | Correct: {t.correct} | Incorrect:{" "}
@@ -1100,12 +1105,12 @@ const goToNextQuestion = () => {
             <div className="bar">
               <div
                 className="fill red"
-                style={{ width: `${t.accuracy}%` }}
+                style={{ width: `${t.score}%` }}
               />
             </div>
 
             <small>
-              Accuracy: {t.accuracy}% · Attempted: {t.attempted}/{t.total}
+              Score: {t.score}% · Accuracy: {t.accuracy}% · Attempted: {t.attempted}/{t.total}
             </small>
           </div>
         );

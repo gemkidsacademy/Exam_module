@@ -371,7 +371,7 @@ export default function ClassCurrentExamReport({ data }) {
                 {leaderboard.map((row) => {
 
                   const percentage = Number(
-                    row.accuracy ?? row.score ?? 0
+                    row.score ?? row.accuracy ?? 0
                   );
 
                   const marks =

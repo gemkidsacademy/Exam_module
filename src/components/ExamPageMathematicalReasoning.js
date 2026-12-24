@@ -5,6 +5,7 @@ useRef,
 useCallback
 } from "react";
 import "./ExamPageMathematicalReasoning.css";
+import { accuracyPercent, weakestFirst } from "../examScores";
 
 import MathematicalReasoningReview from "./MathematicalReasoningReview";
 import "./ExamOptionStates_mr.css";
@@ -1340,7 +1341,7 @@ function MathematicalReasoningReport({
             <p>Correct: {overall.correct}</p>
             <p>Incorrect: {overall.incorrect}</p>
             <p>Not Attempted: {overall.not_attempted}</p>
-            <p>Accuracy: {overall.score_percent}%</p>
+            <p>Accuracy: {accuracyPercent(overall)}%</p>
           </div>
         </div>
 
@@ -1425,7 +1426,7 @@ function MathematicalReasoningReport({
         >
           <h3>Improvement Areas</h3>
 
-          {improvement_areas.map(t => (
+          {weakestFirst(improvement_areas, topic_wise_performance).map(t => (
             <div
               key={t.topic}
               style={{
@@ -1448,14 +1449,14 @@ function MathematicalReasoningReport({
               >
                 <div
                   style={{
-                    width: `${t.accuracy_percent}%`,
+                    width: `${t.score}%`,
                     background: "#2563eb",
                     height: "100%"
                   }}
                 />
               </div>
 
-              <span>{t.accuracy_percent}%</span>
+              <span>{t.score}%</span>
 
               {t.limited_data && (
                 <small style={{ color: "#ef4444" }}>

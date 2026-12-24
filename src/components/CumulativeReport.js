@@ -89,7 +89,7 @@ export default function CumulativeReport({ data }) {
               isWriting
                 ? `${summary.latest_attempt_accuracy}%`
                 : `${latestAttempt?.correct_answers ?? 0} / ${
-                    latestAttempt?.questions_attempted ?? 0
+                    totalQuestions(latestAttempt)
                   } correct`
             }
             date={formatDate(latestAttempt?.date)}
@@ -107,7 +107,7 @@ export default function CumulativeReport({ data }) {
               isWriting
                 ? `${summary.first_attempt_accuracy}%`
                 : `${attempts[0]?.correct_answers ?? 0} / ${
-                    attempts[0]?.questions_attempted ?? 0
+                    totalQuestions(attempts[0])
                   } correct`
             }
             date={formatDate(attempts[0]?.date)}
@@ -221,7 +221,7 @@ export default function CumulativeReport({ data }) {
                 isWriting
                   ? `${summary.first_attempt_accuracy}%`
                   : `${attempts[0]?.correct_answers ?? 0} / ${
-                      attempts[0]?.questions_attempted ?? 0
+                      totalQuestions(attempts[0])
                     }`
               }
             />
@@ -237,7 +237,7 @@ export default function CumulativeReport({ data }) {
                 isWriting
                   ? `${summary.latest_attempt_accuracy}%`
                   : `${latestAttempt?.correct_answers ?? 0} / ${
-                      latestAttempt?.questions_attempted ?? 0
+                      totalQuestions(latestAttempt)
                     }`
               }
             />
@@ -383,7 +383,7 @@ export default function CumulativeReport({ data }) {
                     <td>
                       {isWriting
                         ? `${attempt.accuracy}%`
-                        : `${attempt.correct_answers} / ${attempt.questions_attempted}`}
+                        : `${attempt.correct_answers} / ${totalQuestions(attempt)}`}
                     </td>
 
                     <td>
@@ -763,7 +763,7 @@ function ProgressChart({ attempts, isWriting, chartMetric }) {
               >
                 {isWriting
                   ? `(${attempt.score} / 25)`
-                  : `(${attempt.correct_answers} / ${attempt.questions_attempted})`}
+                  : `(${attempt.correct_answers} / ${totalQuestions(attempt)})`}
               </text>
 
             </g>
@@ -908,6 +908,17 @@ function buildProgressNarrative(
     } of ${
       Math.abs(score_change)
     } percentage points was observed.`
+  );
+}
+
+
+// Older server versions send only the number of questions in the attempt.
+function totalQuestions(attempt) {
+  return (
+    attempt?.total_questions ??
+    attempt?.total_topic_questions ??
+    attempt?.questions_attempted ??
+    0
   );
 }
 

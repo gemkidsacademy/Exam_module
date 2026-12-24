@@ -387,7 +387,7 @@ function FoundationalSkillsReport({ report }) {
           OVERALL ACCURACY
       ========================= */}
       <div className="report-card">
-        <h3>Overall Accuracy</h3>
+        <h3>Overall Score</h3>
 
         <div className="donut" style={donutStyle}>
           <span>{accuracy}%</span>
@@ -399,6 +399,7 @@ function FoundationalSkillsReport({ report }) {
           <span>Correct: {overall.correct}</span>
           <span>Incorrect: {overall.incorrect}</span>
           <span>Not Attempted: {overall.not_attempted}</span>
+          <span>Accuracy: {overall.accuracy_percent}%</span>
         </div>
       </div>
 

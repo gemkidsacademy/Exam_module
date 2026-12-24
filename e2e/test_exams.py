@@ -1,4 +1,5 @@
 """Students sit every exam in a real browser, and things go wrong."""
+import copy
 import json
 import re
 from datetime import timedelta
@@ -85,6 +86,7 @@ class Sitting:
         self.program, self.subject, self.homework = program, subject, homework
         self.writing = subject == "Writing"
         self.offline = False
+        self.questions = 1
         self.sent = []  # "start", or the answers in a submission
         exam, home, columns = EXAMS[program, subject]
         if home == "HomeworkExamOCThinkingSkills" and homework:
@@ -133,6 +135,8 @@ class Sitting:
         return self.page.evaluate(SAVED_ANSWERS)[0]
 
     def hand_in(self):
+        for _ in range(self.questions - 1):
+            self.page.get_by_role("button", name=re.compile("^Next")).last.click()
         self.page.get_by_role("button", name=re.compile("^(Finish|Submit)")).first.click()
         self.page.get_by_role("button", name=re.compile("^(Yes|Finish|Submit)")).last.click()
 
@@ -211,6 +215,42 @@ def test_answers_are_handed_in_when_time_runs_out_while_away(sitting):
         return
     sitting.expect_result()
     assert sitting.sent[0] == answers
+
+
+def four_questions(columns):
+    """The same exam with its one question asked four times."""
+    columns = copy.deepcopy(columns)
+    if "exam_json" in columns:
+        section, = columns["exam_json"]["sections"]
+        section["questions"] = [
+            {**section["questions"][0], "question_id": f"s_Q{i}", "question_number": i}
+            for i in range(1, 5)]
+        return {**columns, "total_questions": 4}
+    question, = columns["questions"]
+    key = next(k for k in ("q_id", "id", "question_id") if k in question)
+    columns["questions"] = [
+        {**question, key: f"q-{i}" if key == "question_id" else i} for i in range(1, 5)]
+    return columns
+
+
+@pytest.mark.parametrize("program,subject,homework", [
+    pytest.param(program, subject, homework,
+                 id=f"{program} {subject}{' homework' if homework else ''}")
+    for program, subject in EXAMS if subject != "Writing" for homework in (False, True)])
+def test_score_is_out_of_all_questions_and_accuracy_out_of_those_attempted(
+        main, db, page, site, monkeypatch, program, subject, homework):
+    exam, home, columns = EXAMS[program, subject]
+    monkeypatch.setitem(EXAMS, (program, subject), (exam, home, four_questions(columns)))
+    log_in(page, site, program)
+    sitting = Sitting(main, db, page, program, subject, homework)
+    sitting.questions = 4
+    sitting.open_exam()
+    sitting.answer()  # the first question only, and correctly
+    sitting.hand_in()
+    sitting.expect_result()
+    shown = " ".join(page.locator("body").inner_text().split())
+    assert re.search(r"Score\b.{0,30}?\b25(\.00)?\s?%", shown, re.I), shown
+    assert re.search(r"Accuracy:? ?100(\.00)?\s?%", shown, re.I), shown
 
 
 @pytest.mark.parametrize("program", HOME)

@@ -56,7 +56,7 @@ export default function StudentCurrentExamReport({
       ============================ */}
       {summary && (
         <section className="card">
-          <h3>Overall Accuracy & Result</h3>
+          <h3>Overall Score & Result</h3>
 
           <div className="summary-grid">
             <div>
@@ -188,7 +188,7 @@ export default function StudentCurrentExamReport({
                   style={{ width: `${100 - area.weakness}%` }}
                 />
               </div>
-              <span>{100 - area.weakness}%</span>
+              <span>{Math.round(100 - area.weakness)}%</span>
             </div>
           ))}
 
