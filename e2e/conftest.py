@@ -69,6 +69,9 @@ def loosen_tables(main):
         run("ALTER TABLE homework_exam_oc_mr ALTER COLUMN class_year TYPE integer "
             "USING class_year::integer")
         run("ALTER TABLE student_exam_response_naplan_reading ALTER COLUMN year DROP NOT NULL")
+        index = "ix_student_exam_report_reading_session_id"
+        run(f"DROP INDEX IF EXISTS {index}")
+        run(f"CREATE INDEX {index} ON student_exam_report_reading (session_id)")
 
 
 @pytest.fixture(scope="session")
