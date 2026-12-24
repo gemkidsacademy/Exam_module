@@ -273,10 +273,8 @@ console.log(
 console.log("Final assignments:", assignments);
 
 if (review && layout === "free-pair") {
-    const pairsToDisplay =
-    Array.isArray(answer) && answer.length > 0
-        ? answer
-        : (correctAnswer || []);
+    const answered = Array.isArray(answer) && answer.length > 0;
+    const pairsToDisplay = answered ? answer : (correctAnswer || []);
 
     return (
 
@@ -290,6 +288,12 @@ if (review && layout === "free-pair") {
                 marginInline: "auto"
             }}
         >
+
+            {!answered && (
+                <div style={{ color: "#d32f2f", fontWeight: 700 }}>
+                    Not answered
+                </div>
+            )}
 
             {pairsToDisplay.map((studentPair, index) => {
 
@@ -350,7 +354,9 @@ if (review && layout === "free-pair") {
                                 marginBottom: "15px"
                             }}
                         >
-                            {correct
+                            {!answered
+                                ? "Correct Answer"
+                                : correct
                                 ? "Correct Match"
                                 : "Student Match"}
                         </div>

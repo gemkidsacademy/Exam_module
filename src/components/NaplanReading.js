@@ -10,6 +10,7 @@ import "./NaplanReadingExam.css";
 
 import NaplanReadingReport from "./NaplanReadingReport";
 import NaplanReadingReview from "./NaplanReadingReview";
+import { fetchExplanation, naplanReadingRequest } from "../examExplanations";
 import {
   countGaps,
   extractOptions,
@@ -61,58 +62,17 @@ export default function NaplanReading({
 
   setLoadingExplanation(qid);
 
-  try {
-    const questionText = q.exam_bundle?.question_blocks
-      ?.filter(b => b.type !== "reading")
-      ?.map(b => b.content || b.text || "")
-      ?.join(" ");
+  const text = await fetchExplanation(API_BASE, naplanReadingRequest(q));
+  setExplanations(prev => ({ ...prev, [qid]: text }));
+  setLoadingExplanation(null);
 
-    const passageBlock = q.exam_bundle?.question_blocks?.find(
-      b => b.type === "reading"
-    );
-
-    const res = await fetch(
-      `${API_BASE}/api/ai/explain-question-naplan-reading`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question_text: questionText,
-          options:
-            q.exam_bundle?.options ||
-            q.exam_bundle?.image_options ||
-            {},
-          correct_answer: q.exam_bundle?.correct_answer,
-          passage: passageBlock || null
-        })
-      }
-    );
-
-    const data = await res.json();
-
-    setExplanations(prev => ({
-      ...prev,
-      [qid]: data.explanation || "⚠️ Failed to generate explanation."
-    }));
-    
-    // ✅ scroll AFTER render
-    setTimeout(() => {
-      explanationRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
-    }, 100);
-
-  } catch (err) {
-    console.error(err);
-
-    setExplanations(prev => ({
-      ...prev,
-      [qid]: "⚠️ Failed to generate explanation."
-    }));
-  } finally {
-    setLoadingExplanation(null);
-  }
+  // ✅ scroll AFTER render
+  setTimeout(() => {
+    explanationRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }, 100);
 };
   const formatExplanationHtml = (text) => {
   if (!text) return "";

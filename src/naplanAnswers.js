@@ -77,6 +77,14 @@ export function sameAnswer(a, b) {
   );
 }
 
+// ----- Putting things in order -----
+
+// The item in each box, with null for a box that is still empty, so that an
+// answer stays in the box it was put in.
+export function orderedSlots(slots, count) {
+  return Array.from({ length: count }, (_, i) => slots[`slot-${i + 1}`] ?? null);
+}
+
 // ----- "Which extract says this?" questions -----
 
 // Only the extracts the question really has: { A: "Extract A", B: "Extract B" }
@@ -112,4 +120,69 @@ export function splitExtractAnswers(questions, savedAnswers) {
   });
 
   return result;
+}
+
+// ----- Showing answers in a review -----
+
+const readable = (id) => {
+  const words = String(id ?? "").replace(/_/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+const isPicture = (value) =>
+  typeof value !== "string" ||
+  /^https?:/.test(value) ||
+  /\.(png|jpe?g|gif|webp)$/i.test(value);
+
+function nameItem(blocks, id) {
+  const item = blocks
+    .flatMap((b) => [
+      ...(b.items || []),
+      ...(b.left_items || []),
+      ...(b.right_items || []),
+    ])
+    .find((i) => i.id === id);
+  return item?.text || readable(id);
+}
+
+// "Mass: Kilograms", "Square, Star" or "8 February" in place of what is saved.
+export function describeAnswer(question, answer, emptyText = "No answer") {
+  if (isAnswerBlank(answer)) return emptyText;
+
+  const blocks = question?.question_blocks || [];
+  const type = question?.question_type;
+
+  if (type === 8) {
+    const pairs = Array.isArray(answer) ? answer : [];
+    return (
+      pairs
+        .filter((p) => p?.left && p?.right)
+        .map((p) => `${nameItem(blocks, p.left)}: ${nameItem(blocks, p.right)}`)
+        .join(", ") || emptyText
+    );
+  }
+
+  if (type === 9 && Array.isArray(answer)) {
+    return answer
+      .map((id) => (isAnswerBlank(id) ? "(empty)" : nameItem(blocks, id)))
+      .join(", ");
+  }
+
+  if (type === 10) {
+    const month = blocks.find((b) => b.type === "calendar")?.month;
+    return month ? `${answer} ${month}` : String(answer);
+  }
+
+  const pictureChoices =
+    blocks.find((b) => b.type === "image-multi-select")?.options || [];
+
+  const choice = (value) => {
+    const label = pictureChoices.find((o) => o.id === value)?.label;
+    const words = label || question?.options?.[value];
+    return words && !isPicture(words) ? `${value}. ${words}` : String(value);
+  };
+
+  return Array.isArray(answer)
+    ? answer.map(choice).join(", ")
+    : choice(typeof answer === "object" ? answer.value : answer);
 }

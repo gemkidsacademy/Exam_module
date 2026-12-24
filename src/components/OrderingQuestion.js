@@ -1,4 +1,5 @@
 import React from "react";
+import { orderedSlots } from "../naplanAnswers";
 
 import {
     DndContext,
@@ -231,7 +232,7 @@ export default function OrderingQuestion({
         // Put dragged image into new slot
         updated[over.id] = active.id;
 
-        onAnswer(Object.values(updated));
+        onAnswer(orderedSlots(updated, block.items.length));
 
         return updated;
 
@@ -244,7 +245,7 @@ React.useEffect(() => {
     const map = {};
 
     answer.forEach((itemId, index) => {
-        map[`slot-${index + 1}`] = itemId;
+        if (itemId) map[`slot-${index + 1}`] = itemId;
     });
 
     setAssignments(map);
