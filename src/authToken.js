@@ -32,7 +32,7 @@ export function clearAccessToken() {
   }
 }
 
-function saveAccessToken(token) {
+export function saveAccessToken(token) {
   if (typeof token !== "string" || !token) return;
   try {
     window.localStorage.setItem(TOKEN_KEY, token);

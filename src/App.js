@@ -21,6 +21,8 @@ import WritingReview from "./components/WritingReview";
 import Foundational_dashboard from "./components/Foundational_dashboard";
 import NaplanDashboard from "./components/NaplanDashboard";
 import ExamSubmitNotice from "./components/ExamSubmitNotice";
+import { saveAccessToken } from "./authToken";
+import { listenForPortalLogin, staffSession } from "./portalLogin";
 
 
 // --- Login Page ---
@@ -91,6 +93,155 @@ const handleLogin = async (e) => {
   }
 };
 */
+// Remembers who logged in and opens their page.
+const finishLogin = (data) => {
+
+  // =========================
+  // Successful Login
+  // =========================
+
+  setIsLoggedIn(true);
+
+  setDoctorData(data);
+
+  setSessionToken(
+    data.session_token || null
+  );
+
+  // Save common session info
+  sessionStorage.setItem(
+    "user_type",
+    data.user_type
+  );
+  sessionStorage.setItem(
+    "center_code",
+    data.center_code || ""
+  );
+
+  sessionStorage.setItem(
+    "name",
+    data.name || ""
+  );
+
+  // =========================
+  // SUPER ADMIN
+  // =========================
+
+  if (
+    data.user_type === "SUPER_ADMIN"
+  ) {
+
+    navigate("/AdminPanel");
+
+    return;
+
+  }
+
+  // =========================
+  // CENTER ADMIN
+  // =========================
+
+  if (
+    data.user_type === "CENTER_ADMIN" ||
+    data.user_type === "CENTER_TEACHER"
+  ) {
+
+    sessionStorage.setItem(
+      "center_code",
+      data.center_code
+    );
+
+
+    navigate("/AdminPanel");
+
+    return;
+
+  }
+
+  // =========================
+  // STUDENT
+  // =========================
+
+  if (
+    data.user_type === "STUDENT"
+  ) {
+
+    sessionStorage.setItem(
+      "student_id",
+      data.student_id
+    );
+
+    sessionStorage.setItem(
+      "student_class",
+      data.class_name
+    );
+
+    sessionStorage.setItem(
+      "student_name",
+      data.name
+    );
+
+    if (
+      data.class_name === "NAPLAN"
+    ) {
+
+      navigate("/NAPLAN");
+
+    }
+    else if (
+      data.class_name === "Selective"
+    ) {
+
+      navigate(
+        "/SelectiveDashboard"
+      );
+
+    }
+    else if (
+      data.class_name === "OC"
+    ) {
+
+      navigate("/OCDashboard");
+
+    }
+    else {
+
+      navigate(
+        "/selectiveFoundational"
+      );
+
+    }
+
+    return;
+
+  }
+
+  // =========================
+  // Unknown Role
+  // =========================
+
+  setError(
+    "Unknown user type"
+  );
+
+};
+
+// Staff who open this site from the Gem AI portal are logged in without a form.
+useEffect(
+  () =>
+    listenForPortalLogin(async (token) => {
+      try {
+        const data = await staffSession(server, token);
+        if (!data) return;
+        saveAccessToken(data.access_token);
+        finishLogin(data);
+      } catch (err) {
+        console.error("Portal login failed:", err);
+      }
+    }),
+  [] // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens
+);
+
 const handleLogin = async (e) => {
 
   e.preventDefault();
@@ -156,133 +307,7 @@ const handleLogin = async (e) => {
 
     }
 
-    // =========================
-    // Successful Login
-    // =========================
-
-    setIsLoggedIn(true);
-
-    setDoctorData(data);
-
-    setSessionToken(
-      data.session_token || null
-    );
-
-    // Save common session info
-    sessionStorage.setItem(
-      "user_type",
-      data.user_type
-    );
-    sessionStorage.setItem(
-      "center_code",
-      data.center_code || ""
-    );
-
-    sessionStorage.setItem(
-      "name",
-      data.name || ""
-    );
-
-    // =========================
-    // SUPER ADMIN
-    // =========================
-
-    if (
-      data.user_type === "SUPER_ADMIN"
-    ) {
-
-      navigate("/AdminPanel");
-
-      return;
-
-    }
-
-    // =========================
-    // CENTER ADMIN
-    // =========================
-
-    if (
-      data.user_type === "CENTER_ADMIN" ||
-      data.user_type === "CENTER_TEACHER"
-    ) {
-
-      sessionStorage.setItem(
-        "center_code",
-        data.center_code
-      );
-      
-
-      navigate("/AdminPanel");
-
-      return;
-
-    }
-
-    // =========================
-    // STUDENT
-    // =========================
-
-    if (
-      data.user_type === "STUDENT"
-    ) {
-
-      sessionStorage.setItem(
-        "student_id",
-        data.student_id
-      );
-
-      sessionStorage.setItem(
-        "student_class",
-        data.class_name
-      );
-
-      sessionStorage.setItem(
-        "student_name",
-        data.name
-      );
-
-      if (
-        data.class_name === "NAPLAN"
-      ) {
-
-        navigate("/NAPLAN");
-
-      }
-      else if (
-        data.class_name === "Selective"
-      ) {
-
-        navigate(
-          "/SelectiveDashboard"
-        );
-
-      }
-      else if (
-        data.class_name === "OC"
-      ) {
-
-        navigate("/OCDashboard");
-
-      }
-      else {
-
-        navigate(
-          "/selectiveFoundational"
-        );
-
-      }
-
-      return;
-
-    }
-
-    // =========================
-    // Unknown Role
-    // =========================
-
-    setError(
-      "Unknown user type"
-    );
+    finishLogin(data);
 
   } catch (err) {
 
