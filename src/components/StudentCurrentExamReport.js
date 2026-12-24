@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import "./StudentCurrentExamReport.css";
 import { formatCentreDate } from "../centreDates";
-import { essayCategories, essayMark, hasOfficialCriteria } from "../essayMarks";
+import { essayCategories, essayMark, hasOwnCriteria, isNaplanEssay } from "../essayMarks";
 
 const COLORS = ["#22c55e", "#ef4444", "#94a3b8"];
 
@@ -155,14 +155,14 @@ export default function StudentCurrentExamReport({
 
           <div className="writing-band">
             <strong>
-              {hasOfficialCriteria(evaluation) ? "NAPLAN level (a guide only):" : "Selective Readiness:"}
+              {isNaplanEssay(evaluation) ? "NAPLAN level (a guide only):" : "Selective Readiness:"}
             </strong>{" "}
             {evaluation.selective_readiness_band}
           </div>
 
-          {hasOfficialCriteria(evaluation) && (
+          {hasOwnCriteria(evaluation) && (
             <>
-              <h3>Marks for the 10 NAPLAN Criteria</h3>
+              <h3>Marks for Each Part</h3>
               <ul>
                 {essayCategories(evaluation).map((category) => (
                   <li key={category.key}>

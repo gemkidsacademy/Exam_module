@@ -1,11 +1,15 @@
 import {
-  essayCategories, essayMark, essayPercent, hasOfficialCriteria,
+  essayCategories, essayMark, essayPercent, hasOwnCriteria, isNaplanEssay,
 } from "./essayMarks";
 
 const official = {
   text_type: "narrative",
   max_score: 47,
   categories: { audience: { label: "Audience", score: 5, max_score: 6, improvements: ["x"] } },
+};
+const selective = {
+  max_score: 25,
+  categories: { set_a: { label: "Content", score: 12, max_score: 15 } },
 };
 const earlier = { categories: { ideas_content: { score: 4, strengths: ["y"] } } };
 
@@ -17,8 +21,10 @@ test("a NAPLAN essay is out of its own maximum, any other out of 25", () => {
 });
 
 test("categories keep the names and marks they were marked with", () => {
-  expect(hasOfficialCriteria(official)).toBe(true);
-  expect(hasOfficialCriteria(earlier)).toBe(false);
+  expect([hasOwnCriteria(official), isNaplanEssay(official)]).toEqual([true, true]);
+  expect([hasOwnCriteria(selective), isNaplanEssay(selective)]).toEqual([true, false]);
+  expect([hasOwnCriteria(earlier), isNaplanEssay(earlier)]).toEqual([false, false]);
+  expect(essayCategories(selective)[0]).toMatchObject({ label: "Content", mark: "12 / 15" });
   expect(essayCategories(official)).toEqual([
     { key: "audience", label: "Audience", mark: "5 / 6", strengths: [], improvements: ["x"] },
   ]);
