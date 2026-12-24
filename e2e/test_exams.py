@@ -275,16 +275,34 @@ EARLIER_MARKS = {
     "categories": {"ideas_content": {"score": 4, "strengths": ["Clear."], "improvements": []}}}
 
 
-@pytest.mark.parametrize("program,subject,homework", [
-    pytest.param("naplan", "Writing", homework, id="homework" if homework else "exam")
+SELECTIVE_MARKS = {
+    "overall_score": 19, "max_score": 25, "teacher_feedback": "A lively story.",
+    "selective_readiness_band": "On track for Selective with minor improvements",
+    "categories": {
+        "set_a": {"label": "Content, Form, Organisation and Style", "score": 12, "max_score": 15,
+                  "strengths": ["Content: a strong opening."], "improvements": []},
+        "set_b": {"label": "Sentences, Punctuation and Spelling", "score": 7, "max_score": 10,
+                  "strengths": [], "improvements": ["Spelling: check harder words."]}}}
+MARKED_ESSAYS = {
+    "naplan": ("naplan", OFFICIAL_MARKS, [
+        "Writing Score: 24 / 47", "NAPLAN level", "10 official NAPLAN criteria", "4 / 6",
+        "A strong opening.", "Slow down."]),
+    "naplan earlier": ("naplan", EARLIER_MARKS, [
+        "Writing Score: 20 / 25", "Naplan Readiness", "Ideas & Content", "4 / 5"]),
+    "selective": ("selective", SELECTIVE_MARKS, [
+        "Writing Score: 19 / 25", "Selective Readiness", "two parts", "12 / 15", "7 / 10",
+        "Content: a strong opening.", "Spelling: check harder words."]),
+    "selective earlier": ("selective", EARLIER_MARKS, [
+        "Writing Score: 20 / 25", "Ideas & Content", "4 / 5", "Clear."]),
+}
+
+
+@pytest.mark.parametrize("program,subject,homework,evaluation,shown", [
+    pytest.param(program, "Writing", homework, evaluation, shown,
+                 id=f"{name}{' homework' if homework else ''}")
+    for name, (program, evaluation, shown) in MARKED_ESSAYS.items()
     for homework in (False, True)])
-@pytest.mark.parametrize("evaluation,shown", [
-    pytest.param(OFFICIAL_MARKS, [
-        "Writing Score: 24 / 47", "NAPLAN level", "10 official NAPLAN criteria", "4 / 6", "A strong opening.",
-        "Slow down."], id="official criteria"),
-    pytest.param(EARLIER_MARKS, [
-        "Writing Score: 20 / 25", "Naplan Readiness", "Ideas & Content", "4 / 5"], id="earlier essay")])
-def test_a_marked_naplan_essay_shows_its_own_criteria(sitting, evaluation, shown):
+def test_a_marked_essay_shows_the_criteria_it_was_marked_with(sitting, evaluation, shown):
     result = {"score": evaluation["overall_score"], "attempt_id": 1, "evaluation": evaluation,
               "selective_readiness_band": evaluation["selective_readiness_band"],
               "max_score": evaluation.get("max_score", 25), "advisory": ""}

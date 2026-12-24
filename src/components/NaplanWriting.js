@@ -3,12 +3,12 @@
   import StarterKit from "@tiptap/starter-kit";
   import { useNavigate } from "react-router-dom";
   import {
-  essayCategories,
   essayMark,
   essayMaximum,
   essayPercent,
-  hasOfficialCriteria
+  isNaplanEssay
 } from "../essayMarks";
+  import EssayCategories from "./EssayCategories";
   import { TextStyle } from "@tiptap/extension-text-style";
   import {
   Bold,
@@ -64,17 +64,6 @@
     };
   const clamp = (value, min, max) =>
     Math.min(Math.max(value, min), max);
-
-  function EssayComments({ comments }) {
-  if (comments.length === 0) return <p className="na-text">N/A</p>;
-  return (
-    <ul>
-      {comments.map((comment, index) => (
-        <li key={index}>{comment}</li>
-      ))}
-    </ul>
-  );
-}
 
   export default function NaplanWriting({
   studentId,
@@ -757,7 +746,7 @@
 
     <p>
       <strong>
-        {hasOfficialCriteria(evalData) ? "NAPLAN level (a guide only):" : "Naplan Readiness:"}
+        {isNaplanEssay(evalData) ? "NAPLAN level (a guide only):" : "Naplan Readiness:"}
       </strong>{" "}
       <span className="status">
         {result.selective_readiness_band}
@@ -789,7 +778,7 @@
     </div>
 
     <p className="scale-note">
-      {hasOfficialCriteria(evalData)
+      {isNaplanEssay(evalData)
         ? `Marked with the 10 official NAPLAN criteria for ${evalData.text_type} writing (${essayMaximum(evalData)} marks total).`
         : "Scoring is based on Naplan criteria (25 marks total)."}
     </p>
@@ -831,21 +820,7 @@
       <div className="ai-report">
         <h2>Category Evaluation</h2>
 
-        {essayCategories(evalData).map((category) => (
-          <section key={category.key}>
-            <h3>{category.label}</h3>
-
-            <p>{category.mark}</p>
-
-            <p className="section-label">Strengths</p>
-
-            <EssayComments comments={category.strengths} />
-
-            <p className="section-label">Improvements Needed</p>
-
-            <EssayComments comments={category.improvements} />
-          </section>
-        ))}
+        <EssayCategories evaluation={evalData} />
 
         <h2>Teacher Feedback</h2>
         <p>{evalData.teacher_feedback}</p>

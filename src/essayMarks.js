@@ -1,6 +1,7 @@
 // What an essay's mark is out of. New NAPLAN essays use the ten official
-// criteria (47 for a narrative, 48 for a persuasive text) and carry their own
-// maximum. All other essays, and older NAPLAN ones, are out of 25.
+// criteria (47 for a narrative, 48 for a persuasive text). New Selective essays
+// have two parts, out of 15 and 10. Both carry their own maximum and names. All
+// other essays, and earlier ones, are out of 25 with five categories.
 
 const OLD_CATEGORIES = {
   audience_purpose_form: "Audience, Purpose & Form",
@@ -22,8 +23,13 @@ export function essayPercent(score, marked) {
   return Math.round(((Number(score) || 0) / essayMaximum(marked)) * 100);
 }
 
-export function hasOfficialCriteria(evaluation) {
+// Marked with NAPLAN's or the Department's own criteria, not the five earlier ones.
+export function hasOwnCriteria(evaluation) {
   return Boolean(evaluation?.max_score);
+}
+
+export function isNaplanEssay(evaluation) {
+  return Boolean(evaluation?.text_type);
 }
 
 // The label, mark and comments for each category.
